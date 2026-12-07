@@ -51,7 +51,7 @@ export function createView({ scene, camera, fx, audio, hud, onFridgeSteal }) {
   const fallingPests = []; // pests mid-plunge into a pit for cartoon tumble + theme death gag
   const shredChunks = [];  // active 3D shredded body chunks in mulcher pits
 
-  // ---- pooled Shark Lunger, Giant Compost Sandworm, and Mulcher Shred Chunks
+  // ---- pooled Shark Lunger, Giant Compost Worm, and Mulcher Shred Chunks
   const sharkMat = new MeshStandardMaterial({ color: '#445562', roughness: 0.42, metalness: 0.1 });
   const sharkBellyMat = new MeshStandardMaterial({ color: '#d8e4ec', roughness: 0.5 });
   const toothMat = new MeshStandardMaterial({ color: '#fff8e8', roughness: 0.3 });
@@ -821,7 +821,7 @@ export function createView({ scene, camera, fx, audio, hud, onFridgeSteal }) {
           if (Pp.legs) for (let li = 0; li < Pp.legs.length; li++) Pp.legs[li].rotation.x = Math.sin(fp.t * 28 + li * 2) * 1.1;
           if (Pp.wings) { Pp.wings[0].rotation.z = Math.sin(fp.t * 32) * 1.0; Pp.wings[1].rotation.z = -Math.sin(fp.t * 32) * 1.0; }
         }
-        // Shark & Giant Sandworm lunge up out of the pit to intercept the falling pest mid-air!
+        // Shark & Giant Compost Worm lunge up out of the pit to intercept the falling pest mid-air!
         if ((th === 'shark' || th === 'compost') && fp.actor) {
           const p = Math.min(1, fp.t / fp.lungeDur);
           const rise = Math.sin(p * Math.PI);
@@ -847,7 +847,7 @@ export function createView({ scene, camera, fx, audio, hud, onFridgeSteal }) {
               audio.play('squelch', null, 0.08); audio.play('thud', null, 0.05);
               fx.emit(fp.x, Math.max(-6.5, ay + 0.4), fp.z, 34, { color: ['#3d2a17', '#6b5a2a', '#f2cf3a', '#e87a8a'], speed: 6.8, up: 4.8, life: 0.95, size: 0.28, gravity: 11 });
               spawnRing(fp.x, -6.6, fp.z, fp.kaiju ? 4.2 : 2.8, '#e87a8a', 0.55);
-              hud.floater(fp.kaiju ? 'GIANT SANDWORM!!' : ['GULPED!', 'WORM FOOD!', 'SHAI-HULUD, BRO!'][Math.floor(Math.random() * 3)], 'yeet', fp.x, Math.max(-5.2, ay + 1.3), fp.z);
+              hud.floater(fp.kaiju ? 'GIANT COMPOST WORM!!' : ['GULPED!', 'WORM FOOD!', 'COMPOSTED, BRO!'][Math.floor(Math.random() * 3)], 'yeet', fp.x, Math.max(-5.2, ay + 1.3), fp.z);
             }
           }
           if (p >= 1) {
