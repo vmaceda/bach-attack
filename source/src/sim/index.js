@@ -690,7 +690,7 @@ export function createSim({ seed = 4207, classic = false, perks = null, mode = '
     if (P.y <= g + 0.02 && P.vy <= 0) { P.y = g; P.vy = 0; P.onGround = true; }
     else if (wasGround && P.vy <= 0 && y0 - g < 0.35 && y0 - g > 0) { P.y = g; P.vy = 0; P.onGround = true; } // stick to small drops
     else P.onGround = false;
-    if (P.y < PIT.killY) { respawnPlayer('Out of the compost, ya egg!'); return; }
+    if (P.y < PIT.killY) { P.hp = 0; P.dead = true; P.respawnT = PLAYER.respawn; P.vx = P.vy = P.vz = 0; ev('playerDead', { pit: true }); return; }
     if (!frozen && P.bounceCd <= 0 && S.bouncePads) {
       for (const bp of S.bouncePads) {
         if (Math.hypot(P.x - bp.x, P.z - bp.z) < 1.25 && Math.abs(P.y - bp.y) < 1.2) {

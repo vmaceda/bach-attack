@@ -1372,14 +1372,14 @@ export function createView({ scene, camera, fx, audio, hud, onFridgeSteal }) {
         case 'waveClear': audio.play('clear'); hud.banner('WAVE CLEARED — CHUR!', `+${e.bonus} shrapnel · build up, then press G`, '#4dff7a'); break;
         case 'playerHurt': hud.hurt(); audio.play('hurt', null, 0.1); if (Math.random() < 0.5) bazzaSay(BAZZA_HURT); cam.shake = Math.max(cam.shake, 0.08); break;
         case 'playerDead': {
-          hud.toast('Munted by a pine cone. Respawning…', 'deny');
-          ghostActive = true; ghostT = 0; ghostBaseY = S.player.y + 0.2; ghostYaw = S.player.yaw;
+          hud.toast(e.pit ? 'Fell in the pit, ya egg! Respawning…' : 'Munted by a pine cone. Respawning…', 'deny');
+          ghostActive = true; ghostT = 0; ghostBaseY = Math.max(-0.5, S.player.y + 0.35); ghostYaw = S.player.yaw;
           bazzaGhost.position.set(S.player.x, ghostBaseY, S.player.z);
           bazzaGhost.rotation.y = ghostYaw;
           bazzaGhost.scale.set(1, 1, 1);
           ghostMat.opacity = 0.82; ghostCapMat.opacity = 0.85; ghostEyeMat.opacity = 0.9;
           bazzaGhost.visible = true;
-          fx.emit(S.player.x, S.player.y + 1.0, S.player.z, 26, { color: ['#aaf8ff', '#ffffff', '#6ef7ff'], speed: 4.5, up: 3.2, life: 0.85, size: 0.24, gravity: -1.4 });
+          fx.emit(S.player.x, Math.max(0.2, S.player.y + 1.0), S.player.z, 26, { color: ['#aaf8ff', '#ffffff', '#6ef7ff'], speed: 4.5, up: 3.2, life: 0.85, size: 0.24, gravity: -1.4 });
           hud.speech('Do you still have those chips?', () => bazzaGhost.visible ? { x: bazzaGhost.position.x, y: bazzaGhost.position.y + 2.05, z: bazzaGhost.position.z } : null, 'bazza', 2.8);
           audio.play('blurt', 28, 0.3);
           break;
