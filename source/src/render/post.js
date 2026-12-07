@@ -10,7 +10,7 @@ import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 
 const GradeShader = {
-  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uVignette: { value: 0.32 }, uSat: { value: 1.18 }, uContrast: { value: 1.1 } },
+  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uVignette: { value: 0.24 }, uSat: { value: 1.34 }, uContrast: { value: 1.16 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
   fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime, uVignette, uSat, uContrast; varying vec2 vUv;
     float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
@@ -18,12 +18,14 @@ const GradeShader = {
       vec4 c = texture2D(tDiffuse, vUv);
       vec3 col = c.rgb;
       float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
-      col = mix(vec3(l), col, uSat);                                   // saturation (scene-linear)
-      col = mix(col, col * vec3(1.05, 1.01, 0.94), smoothstep(0.2, 1.5, l)); // warm highlights
-      col = mix(col, col * vec3(0.95, 0.99, 1.06), 1.0 - smoothstep(0.0, 0.25, l)); // cool shadows
-      col = pow(max(col, 0.0) / 0.5, vec3(uContrast)) * 0.5;           // contrast around mid-grey
-      vec2 d = vUv - 0.5; col *= 1.0 - uVignette * dot(d, d) * 2.2;     // lens vignette
-      col += (h(vUv * 1000.0 + uTime) - 0.5) * 0.008 * (0.4 + l);       // fine film grain
+      float mx = max(col.r, max(col.g, col.b)), mn = min(col.r, min(col.g, col.b));
+      float vib = mix(uSat, 1.0 + (uSat - 1.0) * 0.45, clamp(mx - mn, 0.0, 1.0));
+      col = mix(vec3(l), col, vib);                                   // selective anime vibrance
+      col = mix(col, col * vec3(1.07, 1.03, 0.92), smoothstep(0.22, 1.45, l)); // crisp sunlit highlights
+      col = mix(col, col * vec3(0.88, 0.96, 1.12), 1.0 - smoothstep(0.0, 0.28, l)); // clean cool-blue anime shadows
+      col = pow(max(col, 0.0) / 0.5, vec3(uContrast)) * 0.5;           // punchy contrast around mid-grey
+      vec2 d = vUv - 0.5; col *= 1.0 - uVignette * dot(d, d) * 2.2;     // light lens vignette
+      col += (h(vUv * 1000.0 + uTime) - 0.5) * 0.006 * (0.4 + l);       // fine film grain
       gl_FragColor = vec4(col, c.a);
     }`,
 };
@@ -44,7 +46,7 @@ export function createPost(renderer, scene, camera, params) {
     gtao.blendIntensity = 0.9;
     composer.addPass(gtao);
   }
-  const bloom = new UnrealBloomPass(new Vector2(size.x, size.y), 0.22, 0.5, 0.92);
+  const bloom = new UnrealBloomPass(new Vector2(size.x, size.y), 0.28, 0.55, 0.86);
   composer.addPass(bloom);
   const grade = new ShaderPass(GradeShader);
   composer.addPass(grade);

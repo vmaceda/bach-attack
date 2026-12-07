@@ -8,13 +8,14 @@ import {
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { TEX } from './textures.js';
 
-function stylizeMat(mat, key, rimStr = 0.28, edgeDark = 0.18) {
+function stylizeMat(mat, key, rimStr = 0.38, edgeDark = 0.22) {
   mat.customProgramCacheKey = () => key;
   mat.onBeforeCompile = (shader) => {
     shader.fragmentShader = shader.fragmentShader.replace('#include <dithering_fragment>', `
-      float _fres = pow(1.0 - max(dot(normal, normalize(vViewPosition)), 0.0), 2.6);
-      gl_FragColor.rgb *= mix(1.0, ${(1 - edgeDark).toFixed(2)}, smoothstep(0.62, 0.94, _fres));
-      gl_FragColor.rgb += vec3(1.0, 0.94, 0.78) * (_fres * ${rimStr.toFixed(2)});
+      float _fres = 1.0 - max(dot(normal, normalize(vViewPosition)), 0.0);
+      float _rim = smoothstep(0.48, 0.82, _fres);
+      gl_FragColor.rgb *= mix(1.0, ${(1 - edgeDark).toFixed(2)}, smoothstep(0.66, 0.96, _fres));
+      gl_FragColor.rgb += vec3(1.0, 0.96, 0.84) * (_rim * ${(rimStr * 1.35).toFixed(2)});
       #include <dithering_fragment>`);
   };
   return mat;

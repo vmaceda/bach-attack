@@ -4,7 +4,7 @@
 import {
   WebGLRenderer, Scene, PerspectiveCamera, HemisphereLight, DirectionalLight, PointLight, FogExp2, Color, Mesh, Group,
   BoxGeometry, CylinderGeometry, SphereGeometry, ConeGeometry, PlaneGeometry, TorusGeometry, CircleGeometry, RingGeometry, IcosahedronGeometry,
-  MeshStandardMaterial, MeshPhysicalMaterial, MeshBasicMaterial, DoubleSide, AgXToneMapping, SRGBColorSpace,
+  MeshStandardMaterial, MeshPhysicalMaterial, MeshBasicMaterial, DoubleSide, ACESFilmicToneMapping, SRGBColorSpace,
   PCFSoftShadowMap, Vector3, Shape, ExtrudeGeometry, PMREMGenerator, InstancedMesh, Object3D, BufferGeometry, Float32BufferAttribute,
 } from 'three';
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
@@ -28,8 +28,8 @@ export const SUN_DIR = new Vector3(0.52, 0.72, 0.46).normalize();
 export function createScene(canvas) {
   const renderer = new WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  renderer.toneMapping = AgXToneMapping;      // filmic highlight roll-off (applied by the post OutputPass)
-  renderer.toneMappingExposure = 0.95;
+  renderer.toneMapping = ACESFilmicToneMapping; // punchy anime contrast & highlight saturation
+  renderer.toneMappingExposure = 1.02;
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFSoftShadowMap;
@@ -42,23 +42,23 @@ export function createScene(canvas) {
   const sky = new Sky();
   sky.scale.setScalar(1800);
   const su = sky.material.uniforms;
-  su.turbidity.value = 2.2; su.rayleigh.value = 2.6; su.mieCoefficient.value = 0.003; su.mieDirectionalG.value = 0.86;
+  su.turbidity.value = 1.6; su.rayleigh.value = 3.1; su.mieCoefficient.value = 0.0025; su.mieDirectionalG.value = 0.88;
   su.sunPosition.value.copy(SUN_DIR).multiplyScalar(1000);
   scene.add(sky);
   const pmrem = new PMREMGenerator(renderer);
   const envScene = new Scene();
   const envSky = new Sky(); envSky.scale.setScalar(1000); envScene.add(envSky);
-  Object.assign(envSky.material.uniforms, { turbidity: { value: 2.2 }, rayleigh: { value: 2.6 }, mieCoefficient: { value: 0.003 }, mieDirectionalG: { value: 0.86 } });
+  Object.assign(envSky.material.uniforms, { turbidity: { value: 1.6 }, rayleigh: { value: 3.1 }, mieCoefficient: { value: 0.0025 }, mieDirectionalG: { value: 0.88 } });
   envSky.material.uniforms.sunPosition.value.copy(SUN_DIR).multiplyScalar(1000);
-  const groundDisc = new Mesh(new CircleGeometry(900, 16), new MeshBasicMaterial({ color: '#3d5a26' })); groundDisc.rotation.x = -Math.PI / 2; groundDisc.position.y = -2; envScene.add(groundDisc);
+  const groundDisc = new Mesh(new CircleGeometry(900, 16), new MeshBasicMaterial({ color: '#3b6a2c' })); groundDisc.rotation.x = -Math.PI / 2; groundDisc.position.y = -2; envScene.add(groundDisc);
   scene.environment = pmrem.fromScene(envScene, 0.02).texture;
-  scene.environmentIntensity = 0.85;
-  scene.fog = new FogExp2(new Color('#a9c9e2'), 0.0016);
+  scene.environmentIntensity = 0.92;
+  scene.fog = new FogExp2(new Color('#9bd6ff'), 0.0012);
 
-  // ---- light: a sunny Kiwi summer arvo
-  const hemi = new HemisphereLight('#cfe4ff', '#4a5e30', 0.35);
+  // ---- light: crisp summer anime Kiwi arvo
+  const hemi = new HemisphereLight('#bfe2ff', '#3a6a2e', 0.50);
   scene.add(hemi);
-  const sun = new DirectionalLight('#fff0d8', 3.6);
+  const sun = new DirectionalLight('#fff3dc', 3.9);
   sun.position.copy(SUN_DIR).multiplyScalar(70).add(new Vector3(2, 0, 0));
   sun.target.position.set(2, 0, 0);
   sun.castShadow = true;
@@ -665,9 +665,9 @@ export function createScene(canvas) {
     // Rain of Chips: the whole sky goes golden while it pours
     goldK += ((S.rain && S.rain.active ? 1 : 0) - goldK) * Math.min(1, dt * 3);
     scene.fog.color.copy(FOG0).lerp(FOG_GOLD, goldK);
-    hemi.color.copy(HEMI0).lerp(HEMI_GOLD, goldK); hemi.intensity = 0.35 + goldK * 0.6;
+    hemi.color.copy(HEMI0).lerp(HEMI_GOLD, goldK); hemi.intensity = 0.50 + goldK * 0.6;
     sun.color.copy(SUN0).lerp(SUN_GOLD, goldK);
-    scene.fog.density = 0.0016 + goldK * 0.004;
+    scene.fog.density = 0.0012 + goldK * 0.0038;
     // drifting pohutukawa petals across the active arena
     const pw = petalBounds.x1 - petalBounds.x0, pd = petalBounds.z1 - petalBounds.z0;
     for (let i = 0; i < PETAL_N; i++) {
