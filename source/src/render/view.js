@@ -635,6 +635,11 @@ export function createView({ scene, camera, fx, audio, hud, onFridgeSteal }) {
     possum: ['Heh heh heh', 'Yoink!', 'Into the swag!', 'Nice stuff ya got there', 'Don\'t mind me...', 'Mine now, bro', 'Is that a pie? IN THE SACK'],
     raider: ['CHUR BRO, WATCH OUT!', 'OUTTA THE WAY, PIE RUN!', 'YEAH NAH, BRAKES ARE COOKED!', 'GIZ US A DURRY!'],
     mower: ['I AM THE GRIM CUTTER', 'YOUR LAWN IS MINE', 'MOW... THEM... ALL', 'LAWN AND ORDER!', 'BOW BEFORE THE BLADES', 'NO BLADE OF GRASS IS SAFE'],
+    pukeko: ['KEEE-AWK!!', 'NICE VEST, BRO!', 'PARKOUR!!', 'SHINY TINNIES!'],
+    hedgehog: ['SONIC MODE!', 'CAN\'T TOUCH THIS!', 'PINBALL TIME!', 'PRICKLY AS!'],
+    kea: ['KEEE-AAA!', 'NICE WIPERS, BRO!', 'YOUR SHRAPNEL IS MINE!', 'BUTTER KNIFE INCOMING!'],
+    weta: ['MIND THE NYMPHS!', 'CHUR FROM THE BUSH!', 'BIG MUMMA COMING THROUGH!'],
+    wetaling: ['ANKLE BITE!', 'NIBBLE NIBBLE!', 'GUMBOOT SNACK!'],
     boss: ['HAVE YOU GOT RESOURCE CONSENT FOR THIS DECK?!', 'THAT NO. 8 WIRE IS NOT UP TO CODE, MATE!', 'SECTION 42 INFRINGEMENT! PAYABLE IN SHRAPNEL!', 'UNCONSENTED WORK! SHUTTING IT DOWN!'],
   };
   const TAUNT = ['GOT YA BRO!', 'Hehehe, sucked in!', 'Bullseye!', 'Pine cone to the face!'];
@@ -1720,7 +1725,8 @@ export function createView({ scene, camera, fx, audio, hud, onFridgeSteal }) {
       pestChat = 2.5 + Math.random() * 3.5;
       const e = S.enemies[Math.floor(Math.random() * S.enemies.length)];
       if (Math.hypot(e.x - S.player.x, e.z - S.player.z) < 30) {
-        const L = PEST_LINES[e.type]; pestSay(e, L[Math.floor(Math.random() * L.length)]);
+        const L = PEST_LINES[e.type];
+        if (L && L.length) pestSay(e, L[Math.floor(Math.random() * L.length)]);
         if (e.type === 'gull') audio.play('mine', null, 1); else if (e.type === 'possum') audio.play('giggle', null, 1);
       }
     }

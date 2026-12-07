@@ -63,7 +63,9 @@ button { font-family: inherit; }
 .hp-bar i { background: linear-gradient(90deg, #ff6a3e, #ffd21f); }
 .fizz-bar { flex: 1; height: 9px; margin: 0; }
 .fizz-bar i { background: linear-gradient(90deg, #4dff7a, #7fe3ff); }
-.weapon-row { margin-top: 6px; } .weapon-row b { color: var(--accent2); } .weapon-row small { opacity: .7; }
+.weapon-row { margin-top: 6px; display: flex; align-items: center; gap: 5px; flex-wrap: wrap; } .weapon-row b { color: var(--accent2); } .weapon-row small { opacity: .7; }
+.wep-ico { display: inline-flex; align-items: center; } .wep-canvas { width: 20px; height: 20px; display: block; }
+.trap-ico { width: 26px; height: 26px; display: block; margin: 0 auto 2px; }
 .pips { display: flex; gap: 6px; margin-top: 6px; }
 .pip { font-size: 11px; font-weight: 700; padding: 2px 6px; border-radius: 4px; background: rgba(77, 255, 122, .25); border: 1px solid rgba(77, 255, 122, .5); }
 .pip.cd { background: rgba(255, 255, 255, .06); border-color: rgba(255, 255, 255, .15); opacity: .55; }
@@ -160,7 +162,7 @@ button { font-family: inherit; }
 .commentary.show { animation: slam 1.9s ease-out forwards; }
 @keyframes slam { 0% { opacity: 0; transform: scale(2.6); } 10% { opacity: 1; transform: scale(.95); } 16% { transform: scale(1.04); } 22% { transform: scale(1); } 78% { opacity: 1; } 100% { opacity: 0; transform: scale(1) translateY(-14px); } }
 .noscript { position: fixed; inset: 0; display: grid; place-content: center; }
-@media (max-width: 1420px) { .hotbar .slot { width: 66px; padding: 6px 4px; } .slot .n { font-size: 11px; } .player-panel { min-width: 210px; max-width: 250px; } }
+@media (max-width: 1420px) { .hotbar { gap: 4px; } .hotbar .slot { width: 58px; padding: 5px 4px; } .slot .n { font-size: 10px; min-height: 24px; } .player-panel { min-width: 195px; max-width: 225px; padding: 8px 10px; font-size: 12px; } .fever-gauge { right: max(124px, calc(env(safe-area-inset-right) + 124px)); width: 112px; } }
 @media (max-width: 900px) { .hotbar .slot { width: 58px; } .slot .m { display: none; } .control-hint { display: none; } .callout { font-size: 44px; } }
 
 /* ---------- Android / Xbox-style touch overlay ---------- */

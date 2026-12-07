@@ -36,7 +36,7 @@ try { gfx = createScene(canvas); } catch (err) {
 const { renderer, scene, camera } = gfx;
 const post = createPost(renderer, scene, camera, params);
 const randomSeed = () => ((Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0) || 1;
-const sim = createSim({ seed: +(params.get('seed') || randomSeed()), classic: !!params.get('classic'), perks: meta.perks }); // randomized level 1 on every load
+const sim = createSim({ seed: +(params.get('seed') || randomSeed()), classic: !!params.get('classic'), gen: !!params.get('gen'), perks: meta.perks });
 const fx = createFX(scene);
 const audio = createAudio();
 const hud = createHUD(uiRoot);
@@ -73,8 +73,16 @@ if (params.get('drag')) input.forceMode('drag');
 
 commentator.setMuted(audio.muted);
 const ctl = { yaw: sim.state.layout.playerSpawn.yaw, pitch: 12, build: false, trap: 0, rot: 0 };
-let invertY = params.get('invy') === '1' ? true : params.get('invy') === '0' ? false : (() => { try { return localStorage.getItem('bach.invY') !== '0'; } catch { return true; } })();
+let invertY = params.get('invy') === '1' ? true : params.get('invy') === '0' ? false : (() => { try { return localStorage.getItem('bach.invY') === '1'; } catch { return false; } })();
 function toggleInvertY() { invertY = !invertY; try { localStorage.setItem('bach.invY', invertY ? '1' : '0'); } catch {} hud.toast(invertY ? 'Invert Y-Axis: On' : 'Invert Y-Axis: Off'); }
+const SENS_STEPS = [0.5, 1.0, 1.5, 2.0];
+let sensScale = (() => { try { const v = +localStorage.getItem('bach.sens'); return SENS_STEPS.includes(v) ? v : 1.0; } catch { return 1.0; } })();
+function cycleSens() {
+  sensScale = SENS_STEPS[(SENS_STEPS.indexOf(sensScale) + 1) % SENS_STEPS.length];
+  try { localStorage.setItem('bach.sens', String(sensScale)); } catch {}
+  hud.toast(`Mouse Sensitivity: ${sensScale.toFixed(1)}×`);
+}
+let restartAt = 0;
 let cmd = blankCmd();
 let state = 'title', overTimer = 0, place = null;
 
@@ -103,6 +111,7 @@ function startGame() {
   setState('playing');
   if (touch.enabled && fullscreen.landscape && fullscreen.supported && !fullscreen.active) fullscreen.enter();
   input.requestLock();
+  hud.banner('BUILD YOUR DEFENCES', 'Protect the beer fridge · B or 1–9 to place traps · G to send wave 1', '#ffd21f');
 }
 function pause() {
   if (state !== 'playing') return;
@@ -197,6 +206,7 @@ uiRoot.addEventListener('click', (e) => {
   else if (a === 'fullscreen') fullscreen.toggle();
   else if (a === 'landscape') toggleLandscapeMode();
   else if (a === 'vibrate') hud.toast(haptics.toggle() ? 'Vibration: On' : 'Vibration: Off');
+  else if (a === 'sens') cycleSens();
   else if (a === 'invy') toggleInvertY();
   else if (a === 'dismissHint') hud.dismissHint();
   else if (a === 'chips' && state === 'playing') cmd.chips = true;
@@ -224,7 +234,14 @@ function handleKeys(inp) {
   if (p.has('KeyM')) { audio.init(); audio.toggleMute(); commentator.setMuted(audio.muted); }
   if (p.has('KeyV')) hud.toast(commentator.toggle() ? 'Commentator on' : 'Commentator off');
   if (p.has('KeyN')) { audio.init(); hud.toast(audio.toggleMusic() ? 'Music on — chur' : 'Music off'); }
-  if (p.has('Backspace') && state !== 'title') { restart(); return; }
+  if (p.has('Backspace') && state !== 'title') {
+    if (state === 'playing' && sim.state.t > 5 && performance.now() - restartAt > 2500) {
+      restartAt = performance.now();
+      hud.toast('Press Backspace again to restart');
+      return;
+    }
+    restart(); return;
+  }
   if (state === 'over') { if (p.has('Enter') || p.has('NumpadEnter')) restart(); return; }
   if (state === 'boon') {
     if (p.has('Digit1') || p.has('Numpad1')) pickBoon(0);
@@ -250,7 +267,7 @@ function handleKeys(inp) {
   if (p.has('KeyU') && ctl.build) cmd.upgrade = true;
   if (p.has('KeyG')) cmd.startWave = true;
   if (p.has('KeyF')) cmd.chips = true;
-  if (p.has('SwapWep')) cmd.swap = true;
+  if (p.has('KeyQ') || p.has('SwapWep')) cmd.swap = true;
   if (p.has('RecenterLook')) { ctl.yaw = sim.state.player.yaw; ctl.pitch = 12; haptics.pulse(18, true); }
   if (p.has('Space')) cmd.jump = true;
   if (p.has('ShiftLeft') || p.has('ShiftRight')) cmd.dash = true;
@@ -267,7 +284,7 @@ function frame(dt) {
   const S = sim.state;
   if (state === 'playing') {
     // look: yaw from mouse X; pitch is the camera's elevation (+ = looking down), clamped -35..+65
-    const sens = CAMERA.sens;
+    const sens = CAMERA.sens * sensScale;
     ctl.yaw -= inp.dx * sens;
     ctl.pitch = Math.min(CAMERA.pitchMax, Math.max(CAMERA.pitchMin, ctl.pitch + inp.dy * (invertY ? -1 : 1) * sens * 57.3));
     // camera-relative movement (keyboard + touch stick + paired gamepad stick)
@@ -335,7 +352,7 @@ function frame(dt) {
     touch.sync(S, ctl);
     hud.update(dt, S, {
       build: ctl.build, trap: ctl.trap, rot: ctl.rot, place, reticleX: rx, reticleY: ry, hitMark: view.hitMark,
-      mode: input.mode, locked: input.locked, muted: audio.muted, touch: touch.enabled, hudMin: touch.hudMin, invertY, project,
+      mode: input.mode, locked: input.locked, muted: audio.muted, touch: touch.enabled, hudMin: touch.hudMin, invertY, sensScale, project,
     });
   }
   post.update(dt);

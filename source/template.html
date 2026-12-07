@@ -34,7 +34,7 @@
     <div class="panel player-panel">
       <div class="hp-row"><span>Bazza</span><div class="bar hp-bar"><i data-bind="hpBar"></i></div></div>
       <div class="hp-row"><span>Fizz</span><div class="bar fizz-bar"><i data-bind="fizzBar"></i></div></div>
-      <div class="weapon-row"><b data-bind="weapon">L&amp;P Fizz Cannon</b> <small>[Wheel] swap · [RMB] <span data-bind="altName">Can Bomb</span></small></div>
+      <div class="weapon-row"><span class="wep-ico" data-bind="wepIco"></span><b data-bind="weapon">El in Pea Fizz Cannon</b> <small>[Q/Wheel] swap · [RMB] <span data-bind="altName">Can Bomb</span></small></div>
       <div class="pips"><span class="pip" data-bind="dashPip">DASH ⇧</span><span class="pip" data-bind="mutePip">SOUND M</span></div>
     </div>
     <div class="hotbar" data-bind="hotbar"></div>
@@ -42,7 +42,7 @@
     <div class="control-hint" data-bind="controlHint">
       <button class="x" data-act="dismissHint" aria-label="Dismiss">×</button>
       <div class="mode" data-bind="modeLine"></div>
-      <div class="keys">WASD move · Space jump · Shift dash · LMB fire · RMB alt-fire · Scroll swap · B build · 1–9 traps · E/U upgrade · R rotate · X sell · G send wave · P/Esc pause · Tab free cursor · M mute · N music · V commentator · F Rain of Chips</div>
+      <div class="keys">WASD move · Space jump · Shift dash · LMB fire · RMB alt-fire · Q/Scroll swap · B build · 1–9/0/- traps · E/U upgrade · R rotate · X sell · G send wave · P/Esc pause · Tab free cursor · M mute · N music · V commentator · F Rain of Chips</div>
     </div>
     <div class="fever-gauge" data-bind="feverGauge" title="CHUR FEVER! Build combos, yeets &amp; crits to trigger Overdrive">
       <div class="fever-bar"><i data-bind="feverBar"></i></div>
@@ -163,6 +163,7 @@
       <button class="btn" data-act="fullscreen">⛶ Fullscreen: <span data-bind="fsPauseState">Off</span> (F11)</button>
       <button class="btn" data-act="landscape">📱 Landscape Lock: <span data-bind="landState">Off</span></button>
       <button class="btn" data-act="vibrate">📳 Vibration: <span data-bind="vibState">Off</span></button>
+      <button class="btn" data-act="sens">🎯 Mouse Sensitivity: <span data-bind="sensState">1.0×</span></button>
       <button class="btn" data-act="invy">Invert Y-Axis: <span data-bind="invYState">Off</span></button>
     </nav>
   </section>
@@ -181,7 +182,7 @@
   </section>
 </div>
 
-<div id="boot" class="ui boot"><div class="boot-title">{{TITLE}}</div><div class="boot-msg">Firing up the barbie…</div></div>
+<div id="boot" class="ui boot"><div class="boot-title">{{TITLE}}</div><div class="boot-msg">Firing up the grill…</div></div>
 <noscript><p class="noscript">This game needs JavaScript and WebGL.</p></noscript>
 <script>/*SCRIPT*/</script>
 </body>

@@ -2,7 +2,67 @@
 import { TRAPS, ENEMIES, WEAPONS, PLAYER, WAVES_PER_LEVEL, CHIPS, FEVER, WORKBENCH_PERKS, BOONS, OUTFITS, ACHIEVEMENTS } from './contracts.js';
 import { dateKey, outfitUnlocked, wavesSurvived } from './meta.js';
 
-const ICON = { gull: '🐦', magpie: '🐦‍⬛', shaman: '🪶', possum: '🐾', raider: '🐏', mower: '🚜', pukeko: '🦩', hedgehog: '🦔', kea: '🦜', weta: '🦗', wetaling: '🐛', boss: '👷' };
+const ICON = { gull: '🐦', magpie: '🐦‍⬛', shaman: '🪶', possum: '🐾', raider: '🐏', mower: '🚜', pukeko: '🦆', hedgehog: '🦔', kea: '🦜', weta: '🪲', wetaling: '🐛', boss: '👷' };
+
+function drawTrapIcon(id, color) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 28;
+  c.className = 'trap-ico';
+  const g = c.getContext('2d');
+  g.lineWidth = 2; g.lineCap = 'round'; g.lineJoin = 'round';
+  g.strokeStyle = '#fff'; g.fillStyle = color;
+  if (id === 'wet') {
+    g.fillRect(3, 18, 22, 5);
+    g.beginPath(); g.moveTo(6, 13); g.quadraticCurveTo(10, 9, 14, 13); g.quadraticCurveTo(18, 17, 22, 13); g.stroke();
+    g.beginPath(); g.moveTo(8, 7); g.lineTo(13, 7); g.moveTo(16, 7); g.lineTo(21, 7); g.stroke();
+  } else if (id === 'jandal') {
+    g.beginPath(); g.ellipse(14, 15, 6, 10, -0.3, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(10, 12); g.lineTo(14, 7); g.lineTo(18, 12); g.stroke();
+  } else if (id === 'sizzle') {
+    g.fillRect(4, 15, 20, 6);
+    g.beginPath(); g.moveTo(8, 13); g.quadraticCurveTo(7, 7, 10, 4); g.moveTo(14, 13); g.quadraticCurveTo(13, 6, 16, 3); g.moveTo(20, 13); g.quadraticCurveTo(19, 7, 22, 4); g.stroke();
+  } else if (id === 'marmite') {
+    g.beginPath(); g.roundRect(6, 7, 16, 17, 3); g.fill(); g.stroke();
+    g.fillStyle = '#ffd21f'; g.fillRect(8, 3, 12, 4);
+  } else if (id === 'gate') {
+    g.strokeRect(4, 6, 20, 16);
+    g.beginPath(); g.moveTo(4, 11); g.lineTo(24, 11); g.moveTo(4, 17); g.lineTo(24, 17); g.moveTo(5, 6); g.lineTo(23, 22); g.stroke();
+  } else if (id === 'catapult') {
+    g.beginPath(); g.roundRect(5, 13, 18, 10, 2); g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(5, 12); g.lineTo(21, 5); g.stroke();
+  } else if (id === 'zapper') {
+    g.beginPath(); g.moveTo(16, 3); g.lineTo(9, 14); g.lineTo(15, 14); g.lineTo(11, 25); g.lineTo(20, 12); g.lineTo(14, 12); g.closePath(); g.fill(); g.stroke();
+  } else if (id === 'stomper') {
+    g.beginPath(); g.moveTo(9, 4); g.lineTo(17, 4); g.lineTo(17, 17); g.lineTo(23, 17); g.lineTo(23, 23); g.lineTo(7, 23); g.closePath(); g.fill(); g.stroke();
+  } else if (id === 'barricade') {
+    g.fillRect(4, 6, 20, 4); g.fillRect(4, 13, 20, 4); g.fillRect(7, 4, 3, 20); g.fillRect(18, 4, 3, 20);
+    g.strokeRect(4, 6, 20, 4); g.strokeRect(4, 13, 20, 4);
+  } else if (id === 'hoist') {
+    g.beginPath(); g.moveTo(14, 4); g.lineTo(14, 24); g.moveTo(4, 8); g.lineTo(24, 8); g.moveTo(6, 8); g.lineTo(14, 16); g.lineTo(22, 8); g.stroke();
+  } else {
+    g.beginPath(); g.arc(11, 15, 6, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.strokeStyle = '#24ff7a'; g.beginPath(); g.moveTo(15, 13); g.lineTo(26, 9); g.stroke();
+  }
+  return c;
+}
+
+function drawWeaponIcon(wep) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 20;
+  c.className = 'wep-canvas';
+  const g = c.getContext('2d');
+  g.lineWidth = 1.8; g.strokeStyle = '#fff';
+  if (wep === 'fizz') {
+    g.fillStyle = '#d8b638';
+    g.beginPath(); g.roundRect(6, 5, 8, 12, 2); g.fill(); g.stroke();
+    g.fillStyle = '#3fd0ff'; g.fillRect(8, 2, 4, 3);
+  } else {
+    g.fillStyle = '#d2903d';
+    g.beginPath(); g.ellipse(10, 11, 7, 5, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.strokeStyle = '#7a3e12'; g.beginPath(); g.moveTo(6, 10); g.lineTo(14, 12); g.stroke();
+  }
+  return c;
+}
 
 export function createHUD(root) {
   const $ = (b) => root.querySelector(`[data-bind="${b}"]`);
@@ -25,12 +85,15 @@ export function createHUD(root) {
   const slots = TRAPS.map((t, i) => {
     const d = document.createElement('div');
     d.className = 'slot';
-    d.innerHTML = `<span class="k">${t.key}</span><div class="sw" style="background:${t.color}"></div><div class="n">${t.name}</div><div class="c">${t.cost}</div><div class="m">${t.mount === 'ceil' ? 'overhead' : t.mount === 'any' ? 'floor/roof' : t.mount}</div>`;
+    d.innerHTML = `<span class="k">${t.key}</span><div class="n">${t.name}</div><div class="c">${t.cost}</div><div class="m">${t.mount === 'ceil' ? 'overhead' : t.mount === 'any' ? 'floor/roof' : t.mount}</div>`;
+    d.insertBefore(drawTrapIcon(t.id, t.color), d.querySelector('.n'));
     d.title = t.blurb;
     d.dataset.slot = i;
     els.hotbar.appendChild(d);
     return d;
   });
+  const wepIcons = { fizz: drawWeaponIcon('fizz'), pie: drawWeaponIcon('pie') };
+  let lastWepIco = '';
 
   function show(name) {
     root.dataset.state = name;
@@ -167,7 +230,7 @@ export function createHUD(root) {
     const wLbl = S.mode === 'endless' ? `♾️ ENDLESS · WAVE ${S.wave + 1}` : S.mode === 'daily' ? `📅 DAILY · WAVE ${Math.min(S.wave + 1, WAVES_PER_LEVEL)}/${WAVES_PER_LEVEL}` : `LVL ${S.level} · WAVE ${Math.min(S.wave + 1, WAVES_PER_LEVEL)}/${WAVES_PER_LEVEL}`;
     set('waveNo', wLbl);
     set('waveName', W.name);
-    const iq = Math.round(Math.min(0.9, Math.max(0, (S.level - 1) * 0.16 + S.wave * 0.015 - 0.04)) * 100);
+    const iq = Math.round(Math.min(0.96, Math.max(0, (S.level - 1) * 0.18 + S.wave * 0.025 - 0.02)) * 100);
     set('levelName', `${S.layout.name} · PEST IQ ${iq}${iq >= 50 ? ' 🧠' : ''}`);
     if (S.phase === 'build') {
       set('waveStatus', `Build time: <b>${Math.ceil(S.buildT)}s</b> — press <kbd>G</kbd> to send 'em early`, true);
@@ -201,6 +264,7 @@ export function createHUD(root) {
       set('shakeTxt', over ? 'ABOUT TO BLOW!!' : pct >= 1 ? 'MAX PRESSURE!' : `SHAKING ${Math.round(pct * 100)}%`);
     }
     set('weapon', WEAPONS[P.weapon].name);
+    if (els.wepIco && lastWepIco !== P.weapon) { lastWepIco = P.weapon; els.wepIco.replaceChildren(wepIcons[P.weapon] || wepIcons.fizz); }
     set('altName', `${WEAPONS[P.weapon].altName} (${WEAPONS[P.weapon].altCost})`);
     els.dashPip.classList.toggle('cd', P.dashCd > 0);
     els.mutePip.classList.toggle('off', v.muted);
@@ -233,6 +297,7 @@ export function createHUD(root) {
     set('touchState', v.touch ? 'On' : 'Off');
     set('hudMinState', v.hudMin ? 'On' : 'Off');
     set('invYState', v.invertY ? 'On' : 'Off');
+    set('sensState', `${(v.sensScale || 1).toFixed(1)}×`);
     const C = S.combo;
     set('streak', C.streak > 1 ? `×${C.streak} COMBO STREAK` : '');
     set('deadMsg', P.dead ? `Do you still have that Chip Bro? Back in ${Math.ceil(P.respawnT)}…` : P.freezeT > 0 ? `FROZEN SOLID! ${P.freezeT.toFixed(1)}s` : '');

@@ -33,7 +33,7 @@ export function blankCmd() {
   };
 }
 
-export function createSim({ seed = 4207, classic = false, perks = null, mode = 'campaign' } = {}) {
+export function createSim({ seed = 4207, classic = false, gen = false, perks = null, mode = 'campaign' } = {}) {
   let rng = mulberry32(seed);
   let S;
   let P_PERKS = Object.assign({ shrapnel: 0, trapCd: 0, fizzMax: 0, cheapCade: 0, chipsLen: 0 }, perks || {});
@@ -57,7 +57,7 @@ export function createSim({ seed = 4207, classic = false, perks = null, mode = '
     if (nextSeed !== undefined) seed = nextSeed;
     if (nextMode) mode = nextMode;
     rng = mulberry32(seed);
-    const layout = classic ? classicLevel() : generateLevel(1, seed);
+    const layout = (classic || (mode === 'campaign' && !gen)) ? classicLevel() : generateLevel(1, seed);
     setLevelBoxes(layout.boxes);
     const PLAYER_SPAWN = layout.playerSpawn;
     S = {
@@ -1341,10 +1341,12 @@ export function createSim({ seed = 4207, classic = false, perks = null, mode = '
         if (targetBarricade) {
           if (!e.lockedOn) { e.lockedOn = true; ev('raiderShout', { id: e.id, x: e.x, y: e.y, z: e.z }); }
           tx = targetBarricade.x; tz = targetBarricade.z;
-        } else if (!P.dead && Math.hypot(P.x - e.x, P.z - e.z) < D.aggroRange && Math.abs(P.y - e.y) < 5) {
+        } else if (!P.dead && (e.raiderIgnoreT || 0) <= 0 && Math.hypot(P.x - e.x, P.z - e.z) < D.aggroRange && Math.abs(P.y - e.y) < 5) {
           if (!e.lockedOn) { e.lockedOn = true; ev('raiderShout', { id: e.id, x: e.x, y: e.y, z: e.z }); }
-          tx = P.x; tz = P.z;
+          if (e.stuckT > 1.2) { e.raiderIgnoreT = 4.0; e.lockedOn = false; }
+          else { tx = P.x; tz = P.z; }
         } else {
+          e.raiderIgnoreT = Math.max(0, (e.raiderIgnoreT || 0) - h);
           e.lockedOn = false;
         }
       }

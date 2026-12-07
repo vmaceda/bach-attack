@@ -1,10 +1,10 @@
 # BACH ATTACK!
 
 A third-person shooter trap-defence game set in a suburban Kiwi bach. Seagulls, possums and one feral ride-on mower
-are after the beers in the bach fridge. You have wet decking, flying jandals, a sausage sizzle, Marmite and a No. 8 wire
+are after the beers in the bach fridge. You have wet decking, flying jandals, a sausage sizzle, Yeast Spread and a No. 8 wire
 farm gate to stop them.
 
-**`index.html` is the whole game:** one ~755 KB file (~212 KB gzipped), plus the optional `music/` (~8 MB) and `sfx/` (commentator, ~50 KB) folders of MP3s. The game file itself has no CDN, no asset files and no `data:` blobs.
+**`index.html` is the whole game:** one ~965 KB file (~277 KB gzipped), plus the optional `music/` (~8 MB) and `sfx/` (commentator, ~50 KB) folders of MP3s. The game file itself has no CDN, no asset files and no `data:` blobs.
 It follows the same model as WHITEOUT: three.js r180 is bundled by esbuild into a single HTML file, every texture is
 drawn on a canvas at load time, and every sound is synthesised with Web Audio.
 
@@ -15,9 +15,9 @@ drawn on a canvas at load time, and every sound is synthesised with Web Audio.
 | Mouse look | Click the game to capture the mouse (Pointer Lock). Pitch is clamped to −35° … +65° |
 | Fallback look | If Pointer Lock is blocked (for example in a sandboxed iframe), the game switches to **right-drag to orbit** (middle-drag and Alt+left-drag also work), and you aim at the 3D point under the cursor |
 | Move / jump / dash | WASD (camera-relative) · Space · Shift (short cooldown, brief invulnerability) |
-| Fire | LMB. **L&P Fizz Cannon**: headshots ("cracker shots") do 2.2× damage and knock the target back. Press **Q** to swap to the **Mince Pie Launcher** (lobbed, splash damage) |
+| Fire | LMB. **El in Pea Fizz Cannon**: headshots ("cracker shots") do 2.2× damage and knock the target back. Press **Q** or scroll the mouse wheel to swap to the **Mince Pie Launcher** (lobbed, splash damage) |
 | Leaf-blower | RMB or E. A short-range cone that shoves pests onto traps or off the deck into the compost gully |
-| Build | B toggles build mode. 1–8 select a trap (and enter build mode); the mouse wheel cycles traps. LMB places, R rotates directional traps, X or RMB sells for an 80 % refund (between waves only) |
+| Build | B toggles build mode. 1–9, 0, and − select a trap (and enter build mode); the mouse wheel cycles traps. LMB places, R rotates directional traps, E/U upgrades, X or RMB sells for an 80 % refund (between waves, 60 % mid-wave) |
 | Waves | G starts the next wave early, with bonus shrapnel for the time left on the build timer |
 | Super | F calls in the Rain of Chips when the hot chips gauge is full |
 | Meta | P or Esc pauses · Tab frees the cursor without pausing · M mutes everything · N toggles the music · V toggles the commentator · Backspace restarts instantly · Enter restarts from the end screen |
@@ -114,7 +114,7 @@ gibberish blurt voice.
 - **Wet deck and gully drop (mid lane):** a raised timber deck runs beside a 7 m compost gully. The bach's east wall,
   at x = −5, is the jandal wall: wet decking skids pests toward the edge, and a jandal yeets them in. Pests that fall
   into the compost die.
-- **Carport archway (late lane):** a low roof supports floor, wall and overhead traps together. Marmite, a sizzle and the
+- **Carport archway (late lane):** a low roof supports floor, wall and overhead traps together. Yeast Spread, a sizzle and the
   gate are the intended combination here.
 - **Objective (south):** the fridge, with an integrity ring on the ground that shifts from green to red and pulses
   faster as the beers run out. Pests that reach it take 1, 2 or 5 beers. If all 25 go, you lose.
@@ -128,7 +128,7 @@ gibberish blurt voice.
 | 1 Wet Decking (150) | floor | Low traction plus a sideways skid. R picks the skid direction (4 options) |
 | 2 Flying Jandal (275) | wall | Launches a giant spinning jandal that flies across the lane, aims at the pest that tripped it, and yeets everything it hits. R angles it (3 options) |
 | 3 Sausage Sizzle (225) | floor | 0.7 s of steam as a warning, then a 55-damage burst plus burning |
-| 4 Marmite Floor (100) | floor | Slows pests to 28 % speed, with a short linger after they leave |
+| 4 Yeast Spread Floor (100) | floor | Slows pests to 28 % speed, with a short linger after they leave |
 | 5 No. 8 Wire Gate (375) | ceiling | Drops after a short delay: 95 crush damage and a 1.6 s stun |
 | 6 Chilly Bin Launcher (300) | floor | A sprung chilly-bin lid fires pests high into the air. R picks where they land (aim it at the gully) |
 | 7 Electric Fence (250) | wall | Hot-wired No. 8 wire: zaps everything in front of it (18 damage, short stun), with visible arcs |
@@ -139,20 +139,20 @@ gibberish blurt voice.
 | Pest | Behaviour & Threat | How to Beat It |
 |---|---|---|
 | **Chip-Thief Seagull** | Fast, fragile ground swarmer. Poops on Bazza and surges near the fridge. | Any floor/wall trap or quick **L&P Fizz Cannon** headshots. |
-| **Swooping Magpie** | Flies over floor traps and dives at Bazza's head at high speed. | Place **Whirligig Hills Hoist AA (`0`)** or **Laser Kiwi Scarecrow (`-`)** on floors/roofs, or swat mid-dive. |
+| **Swooping Magpie** | Flies over floor traps and dives at Bazza's head at high speed. | Place **Whirligig Clothesline AA (`0`)** or **Laser Kiwi Scarecrow (`-`)** on floors/roofs, or swat mid-dive. |
 | **Shaggy Shaman** | High flyer that projects a green shield dome over nearby pests (`SHIELDED!`). Sacrifices itself to freeze Bazza (`1.5 s`) if it gets close. | **Laser Kiwi Scarecrow** prioritises Shamans first; sniping the Shaman shatters its shield and stuns everything underneath. |
 | **Pine-Cone Possum** | Stops at mid-range to lob pine cones that disable traps for `4 s` and yoinks dropped shrapnel. | Rush it with **Fizz** / **Mince Pie**, or hit it from behind while it's frozen in headlights. |
 | **Dairy Ram Raider** | Fast heavy rusher that charges Bazza and smashes **Pallet Barricades**, exploding on impact. | Place **Wet Decking** to make it skid wildly into a **Compost Pit** or **BBQ**, or detonate it early with a **Mince Pie**. |
-| **Feral Ride-On Mower** | `340 HP` armoured juggernaut (`mass 4.5`) that shrugs off light knockback and chews up floor traps. | Slow it with **Marmite Floor** or **Steaming Gravy Puddle**, then stack **No. 8 Wire Gate** + **Sausage Sizzle** + **Chilly Bin Launcher**. |
-| **Feral Pūkeko** | High-speed swamp sprinter in a stolen hi-vis vest. Vaults (`PARKOUR!!`) over Barricades & Marmite, high-steps over Wet Decking without slipping, panics (`KEEE-AWK!!`) into a `1.75×` zig-zag when aimed at, and pries extra coins out of the fridge with its butter knife. | Pin its spindly legs for `3 s` with a **Steaming Gravy Puddle**, catch it mid-vault with **No. 8 Wire Gate** / **Gumboot Stomper** / **Flying Jandal**, or blow it off-path. |
+| **Feral Ride-On Mower** | `340 HP` armoured juggernaut (`mass 4.5`) that shrugs off light knockback and chews up floor traps. | Slow it with **Yeast Spread Floor** or **Steaming Gravy Puddle**, then stack **No. 8 Wire Gate** + **Sausage Sizzle** + **Chilly Bin Launcher**. |
+| **Feral Pūkeko** | High-speed swamp sprinter in a stolen hi-vis vest. Vaults (`PARKOUR!!`) over Barricades & Yeast Spread, high-steps over Wet Decking without slipping, panics (`KEEE-AWK!!`) into a `1.75×` zig-zag when aimed at, and pries extra coins out of the fridge with its butter knife. | Pin its spindly legs for `3 s` with a **Steaming Gravy Puddle**, catch it mid-vault with **No. 8 Wire Gate** / **Gumboot Stomper** / **Flying Jandal**, or blow it off-path. |
 | **Spiky Hedgehog** | Curls into a spinning bowling ball (`SONIC MODE!`) when hit by light shots/traps or Wet Decking. Takes `70%` reduced damage from Fizz/Hoist while rolling, **pops Flying Jandals** (disabling the launcher for `3.5 s`), and ricochets off walls like a pinball. | Launch a **Shaken Can Bomb** or **Mince Pie** to crack it open (`1.35×` bonus), fry it with **Sausage Sizzle / Electric Fence / BBQ**, or bog it down in a **Steaming Gravy Puddle** to uncurl it. |
-| **Cheeky Alpine Kea** | Mountain parrot in a tool belt. Dismantles traps (`5 s` disable), pickpockets uncollected shrapnel (`KEEE-AAA! YOINK!`), slaps Bazza's screen with a windscreen wiper blade, and throws **guided butter knife missiles** that home in on Bazza. | Snipe it out of the sky with **Laser Kiwi Scarecrow / Whirligig Hills Hoist AA**, dash behind cover to break knife homing, or blast it away from your traps. |
+| **Cheeky Alpine Kea** | Mountain parrot in a tool belt. Dismantles traps (`5 s` disable), pickpockets uncollected shrapnel (`KEEE-AAA! YOINK!`), slaps Bazza's screen with a windscreen wiper blade, and throws **guided butter knife missiles** that home in on Bazza. | Snipe it out of the sky with **Laser Kiwi Scarecrow / Whirligig Clothesline AA**, dash behind cover to break knife homing, or blast it away from your traps. |
 | **Wētā Broodmother & Baby Nymphs** | Mahogany-armoured matriarch in a floral sunhat. Kicks Bazza backwards if circled, spills `2` baby **Wētālings** on heavy hits (`>= 30` dmg), and bursts into `6` hyper-fast ankle-biting nymphs on death (latching onto Bazza's gumboots for `0.65×` speed until you **Jump** or **Dash**). | Drop a **Steaming Gravy Puddle** under her before the killing blow to trap the whole swarm, or finish her with **Sausage Sizzle**, **BBQ**, or a **Compost Pit yeet** (`FRIED THE EGGS!`) to prevent the hatch! |
 | **The Council Inspector (Boss)** | `1150 HP` titan with a frontal riot shield (blocks front Fizz shots), shockwave slam, red-tape tickets, and trap-demolish charges. | Flank behind him for **`2×` backstab damage**, or hammer him with **No. 8 Wire Gate**, **Gumboot Stomper**, **Mince Pies**, and **Shaken Cans**. |
 
 **Combos & Synergies:** every trap, weapon or environment hit on a pest is tagged. If a pest takes a different tag within `3 s` and its chain contains at least one trap, it triggers a combo link (paying out shrapnel + charging **CHUR FEVER** overdrive). Key synergies:
 - **Electro-Skid:** Wet Decking + Electric Fence (`1.45×` dmg + stun)
-- **Flaming Marmite:** Marmite Floor + Sausage Sizzle (`1.4×` dmg + `3 s` burn)
+- **Flaming Spread:** Yeast Spread Floor + Sausage Sizzle (`1.4×` dmg + `3 s` burn)
 - **Airborne Slam:** Chilly Bin Launcher (or airborne) + Flying Jandal / Gate / Stomper (`1.35×` dmg)
 - **Environmental Hazards:** Flick, knock, or shoot **BBQs**, **Wasp Nests**, and **Downed Power Lines** for reusable area bursts.
 

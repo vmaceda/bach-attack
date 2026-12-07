@@ -103,7 +103,7 @@ export const TRAPS = [
     dmg: 16, reach: 3.6, speed: 19, range: 1.0 },
   { id: 'sizzle', key: '3', name: 'Sausage Sizzle', mount: 'floor', cost: 225, dirs: 1, color: '#ff7a2f',
     blurb: 'Steam warning, then a scorching burst. Bread not included.', cd: 3.4, warn: 0.7, dmg: 55, burn: 10, burnT: 3 },
-  { id: 'marmite', key: '4', name: 'Marmite Floor', mount: 'floor', cost: 100, dirs: 1, color: '#5a3416',
+  { id: 'marmite', key: '4', name: 'Yeast Spread Floor', mount: 'floor', cost: 100, dirs: 1, color: '#5a3416',
     blurb: 'You either love it or you\'re stuck in it. Heavy slow.', slow: 0.28, linger: 0.8 },
   { id: 'gate', key: '5', name: 'No. 8 Wire Gate', mount: 'ceil', cost: 375, dirs: 1, color: '#c9d2d8',
     blurb: 'Farm gate on a No. 8 wire hinge. Ceiling mount. Crush + stun.', cd: 5.5, delay: 0.22, dmg: 95, stun: 1.6 },
@@ -115,7 +115,7 @@ export const TRAPS = [
     blurb: 'A giant gumboot on a piston. Fast, angry stomping. Ceiling mount.', cd: 1.4, delay: 0.1, dmg: 42, stun: 0.6 },
   { id: 'barricade', key: '9', name: 'Pallet Barricade', mount: 'floor', cost: 125, dirs: 1, hp: 180, color: '#c49456',
     blurb: 'Blocks lanes and funnels pests into killboxes. Raiders & trapped pests can smash it.' },
-  { id: 'hoist', key: '0', name: 'Whirligig Hills Hoist AA', mount: 'any', cost: 260, dirs: 1, color: '#8ac926',
+  { id: 'hoist', key: '0', name: 'Whirligig Clothesline AA', mount: 'any', cost: 260, dirs: 1, color: '#8ac926',
     blurb: 'Auto-spinning clothesline AA turret. Rapid-fires pegs & socks at flyers! Floor or roof.',
     cd: 0.42, dmg: 9, range: 16, aa: true },
   { id: 'laserkiwi', key: '-', name: 'Laser Kiwi Scarecrow', mount: 'any', cost: 340, dirs: 1, color: '#24ff7a',
@@ -124,7 +124,7 @@ export const TRAPS = [
 ];
 export const UPGRADE_COST_MUL = [0, 0.6, 1.0];
 export const TRAP_BY_ID = Object.fromEntries(TRAPS.map((t) => [t.id, t]));
-export const TRAP_TAG = { wet: 'Slip', jandal: 'Jandal Yeet', sizzle: 'Sizzle', marmite: 'Marmite', gate: 'Gate Slam', catapult: 'Chilly Bin Launch', zapper: 'Zap', stomper: 'Gumboot Stomp', barricade: 'Barricade', hoist: 'Hills Hoist AA', laserkiwi: 'Laser Kiwi' };
+export const TRAP_TAG = { wet: 'Slip', jandal: 'Jandal Yeet', sizzle: 'Sizzle', marmite: 'Yeast Spread', gate: 'Gate Slam', catapult: 'Chilly Bin Launch', zapper: 'Zap', stomper: 'Gumboot Stomp', barricade: 'Barricade', hoist: 'Clothesline AA', laserkiwi: 'Laser Kiwi' };
 export const WEAPON_TAG = { fizz: 'Fizz', pie: 'Pie', canBomb: 'Shaken Can', gravy: 'Gravy Puddle', pit: 'Compost', wall: 'Wall Bonk' };
 export const SELL_REFUND = 0.8;
 export const GRID = 2;
@@ -176,7 +176,7 @@ export const WAVES = [
   { name: 'Long Weekend Traffic', groups: [['gull', 24, 0.45, 'A', 0], ['possum', 8, 1.8, 'A', 2], ['hedgehog', 6, 2.6, 'A', 2], ['weta', 3, 5.5, 'A', 3], ['magpie', 10, 1.2, 'A', 2], ['shaman', 3, 4.5, 'A', 3], ['raider', 6, 3.5, 'A', 4], ['mower', 5, 3.8, 'A', 5]] },
   { name: 'THE BIG MOW', groups: [['gull', 32, 0.35, 'A', 0], ['pukeko', 9, 1.4, 'A', 2], ['kea', 6, 2.5, 'A', 2], ['hedgehog', 6, 2.8, 'A', 3], ['weta', 4, 5.5, 'A', 4], ['magpie', 10, 1.3, 'A', 2], ['possum', 9, 1.8, 'A', 3], ['shaman', 4, 4.2, 'A', 4], ['raider', 7, 3.2, 'A', 4], ['mower', 8, 3.0, 'A', 5], ['gull', 18, 0.25, 'A', 16]] },
 ];
-export const ECONOMY = { start: 1100, firstBuild: 75, levelBuild: 55, build: 25, earlyPerSec: 5, waveBonus: 120, waveBonusPer: 30, fridge: 25, restock: 6, parWaveSec: 42 };
+export const ECONOMY = { start: 1100, firstBuild: 45, levelBuild: 45, build: 25, earlyPerSec: 5, waveBonus: 120, waveBonusPer: 30, fridge: 25, restock: 6, parWaveSec: 42 };
 export const WAVES_PER_LEVEL = 10;
 // difficulty step for a wave: ramps through each 10-wave level, and each new level starts 7 steps harder
 export const waveDifficulty = (level, wave) => (level - 1) * 7 + wave;
@@ -203,7 +203,7 @@ export const BOONS = [
   { id: 'trapDmg', icon: '🔧', name: 'No. 8 Wire Upgrade', desc: '+15% trap damage', max: 5 },
   { id: 'trapCd', icon: '🌀', name: 'Duct-Tape Springs', desc: '-10% trap cooldowns', max: 4 },
   { id: 'bounty', icon: '💰', name: 'Op-Shop Haggler', desc: '+15% shrapnel from every kill', max: 5 },
-  { id: 'fizzDmg', icon: '🥤', name: 'Extra Fizzy L&P', desc: '+20% Fizz, pie & can damage', max: 5 },
+  { id: 'fizzDmg', icon: '🥤', name: 'Extra Fizzy El in Pea', desc: '+20% Fizz, pie & can damage', max: 5 },
   { id: 'fizzRegen', icon: '♻️', name: 'Bottomless Bottle', desc: '+15 max Fizz & +30% Fizz regen', max: 4 },
   { id: 'discount', icon: '🏷️', name: 'Mates Rates', desc: '-10% trap & upgrade prices', max: 3 },
   { id: 'chips', icon: '🍟', name: 'Chippie Loyalty Card', desc: 'Rain of Chips charges 25% faster', max: 3 },
@@ -216,7 +216,7 @@ export const BOONS = [
 // ---------------------------------------------------------------- Bazza's wardrobe (cosmetic unlocks)
 export const OUTFITS = [
   { id: 'classic', name: 'Classic Bazza', shirt: '#0a0b0d', shorts: '#263242', cap: '#1d4e89', trim: '#f2c41f', unlock: null },
-  { id: 'allBlacks', name: 'All Blacks Away Kit', shirt: '#050505', shorts: '#050505', cap: '#0a0a0a', trim: '#f4f4f4', unlock: 'yeet100' },
+  { id: 'allBlacks', name: 'Backyard Black Kit', shirt: '#050505', shorts: '#050505', cap: '#0a0a0a', trim: '#f4f4f4', unlock: 'yeet100' },
   { id: 'hiVis', name: 'Council Hi-Vis', shirt: '#d8ff1a', shorts: '#263242', cap: '#ff7a00', trim: '#d0d0d0', unlock: 'lvl3' },
   { id: 'hawaiian', name: 'Boxing Day Hawaiian', shirt: '#e84d8a', shorts: '#f2e3c0', cap: '#2bb3a3', trim: '#ffd21f', unlock: 'kills1000' },
   { id: 'camo', name: 'Duck-Shooting Camo', shirt: '#4a5a32', shorts: '#3a3524', cap: '#2e3a22', trim: '#a08850', unlock: 'endless25' },
@@ -249,7 +249,7 @@ export function waveFor(d, rnd, bossWave) {
   const budget = 46 + d * 14, groups = [], names = ['Pest Control Failure', 'Bring A Plate', 'Long Lunch Riot', 'Boxing Day Sales', 'Smoko Stampede', 'Feral Fortnight', 'Just One More Wave', 'The Neighbours Called'];
   let left = budget, t = 0;
   if (isBossWave) {
-    const bossCount = 1 + Math.floor(rnd() * 5);
+    const bossCount = d < 10 ? 1 : 1 + Math.floor(rnd() * 5);
     groups.push(['boss', bossCount, 3.5, 'A', 6]);
   }
   while (left > 0) {

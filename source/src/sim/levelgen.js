@@ -235,7 +235,7 @@ export function generateLevel(n, seed) {
       len = even(R(14, 20));
       const preferRight = prevExitX < (A + Bx) / 2;
       lx = Math.round((preferRight ? R((A + Bx) / 2 + 2, Bx - 7) : R(A + 7, (A + Bx) / 2 - 2)) * 2) / 2;
-      const d0 = lx - 2, d1 = lx + 2;
+      const d0 = lx - 2.5, d1 = lx + 2.5;
       boxes.push(B(d0, 0, f0, d1, 0.6, f0 + len, 'deck', 'deck'));
       for (const [px0, px1] of [[A, d0], [d1, Bx]]) {
         pits.push({ x0: px0, x1: px1, z0: f0, z1: f0 + len });
