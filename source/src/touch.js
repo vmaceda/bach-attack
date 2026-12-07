@@ -139,13 +139,10 @@ export function createTouchControls({ uiRoot, input, params, getBuild, onFullscr
     updateCamPad(e.clientX, e.clientY);
     const inCenter = Math.hypot(e.clientX - camCx, e.clientY - camCy) <= camMax * 0.65;
     if (inCenter) {
-      if (e.pressure >= 0.68) triggerCamRecenter();
-      else {
-        clearTimeout(camHoldTimer);
-        camHoldTimer = setTimeout(() => {
-          if (camPtr !== null && Math.hypot(camLastX - camStartX, camLastY - camStartY) < 10) triggerCamRecenter();
-        }, 300);
-      }
+      clearTimeout(camHoldTimer);
+      camHoldTimer = setTimeout(() => {
+        if (camPtr !== null && Math.hypot(camLastX - camStartX, camLastY - camStartY) < 10) triggerCamRecenter();
+      }, 1500);
     }
   });
   camEl.addEventListener('pointermove', (e) => {
@@ -157,18 +154,11 @@ export function createTouchControls({ uiRoot, input, params, getBuild, onFullscr
     updateCamPad(e.clientX, e.clientY);
     if (Math.hypot(e.clientX - camStartX, e.clientY - camStartY) >= 10) {
       clearTimeout(camHoldTimer); camHoldTimer = 0;
-    } else if (!camRecentered && e.pressure >= 0.68 && Math.hypot(e.clientX - camCx, e.clientY - camCy) <= camMax * 0.65) {
-      triggerCamRecenter();
     }
   });
   const endCam = (e) => {
     if (e.pointerId !== camPtr) return;
     clearTimeout(camHoldTimer); camHoldTimer = 0;
-    const now = performance.now();
-    if (!camRecentered && now - camDownAt < 240 && Math.hypot(e.clientX - camStartX, e.clientY - camStartY) < 10 && Math.hypot(e.clientX - camCx, e.clientY - camCy) <= camMax * 0.65) {
-      if (now - camLastTapAt < 350) { triggerCamRecenter(); camLastTapAt = 0; }
-      else camLastTapAt = now;
-    }
     camPtr = null;
     camVec.x = 0; camVec.y = 0;
     camKnob.style.transform = '';
