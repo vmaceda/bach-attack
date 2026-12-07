@@ -293,31 +293,6 @@ export function createView({ scene, camera, fx, audio, hud, onFridgeSteal }) {
   }
   function updateCamera(dt, S, ctl, alpha = 1) {
     const P = S.player;
-    if (ghostActive) {
-      if (!P.dead || ghostT >= PLAYER.respawn) {
-        ghostActive = false;
-        bazzaGhost.visible = false;
-      } else {
-        ghostT += dt;
-        const p = Math.min(1, ghostT / PLAYER.respawn);
-        const fade = Math.max(0, 1 - p * p);
-        bazzaGhost.position.y = ghostBaseY + p * 3.2 + Math.sin(t * 5.2) * 0.1;
-        bazzaGhost.rotation.y = ghostYaw + Math.sin(t * 2.6) * 0.2;
-        bazzaGhost.scale.set(1 - p * 0.32, 1 + p * 0.42, 1 - p * 0.32);
-        ghostMat.opacity = 0.82 * fade;
-        ghostCapMat.opacity = 0.85 * fade;
-        ghostEyeMat.opacity = 0.9 * fade;
-        if (Math.random() < 0.45) {
-          fx.emit(
-            bazzaGhost.position.x + (Math.random() - 0.5) * 0.65,
-            bazzaGhost.position.y + 0.5 + Math.random() * 0.9,
-            bazzaGhost.position.z + (Math.random() - 0.5) * 0.65,
-            1,
-            { color: ['#aaf8ff', '#ffffff', '#6ef7ff'], speed: 0.9, up: 1.5, life: 0.6, size: 0.18, gravity: -1.3 },
-          );
-        }
-      }
-    }
     const ip = interpPlayer(P, alpha);
     const ky = 1 - Math.exp(-12 * dt);
     cam.pivot.x = ip.x;
@@ -394,8 +369,8 @@ export function createView({ scene, camera, fx, audio, hud, onFridgeSteal }) {
         ghostT += dt;
         const p = Math.min(1, ghostT / PLAYER.respawn);
         const fade = Math.max(0, 1 - p * p);
-        bazzaGhost.position.y = ghostBaseY + p * 3.2 + Math.sin(t * 5.2) * 0.1;
-        bazzaGhost.rotation.y = ghostYaw + Math.sin(t * 2.6) * 0.2;
+        bazzaGhost.position.y = ghostBaseY + p * 2.6 + Math.sin(t * 3.0) * 0.08;
+        bazzaGhost.rotation.y = ghostYaw + Math.sin(t * 1.8) * 0.16;
         bazzaGhost.scale.set(1 - p * 0.32, 1 + p * 0.42, 1 - p * 0.32);
         ghostMat.opacity = 0.82 * fade;
         ghostCapMat.opacity = 0.85 * fade;
@@ -1372,7 +1347,7 @@ export function createView({ scene, camera, fx, audio, hud, onFridgeSteal }) {
         case 'waveClear': audio.play('clear'); hud.banner('WAVE CLEARED — CHUR!', `+${e.bonus} shrapnel · build up, then press G`, '#4dff7a'); break;
         case 'playerHurt': hud.hurt(); audio.play('hurt', null, 0.1); if (Math.random() < 0.5) bazzaSay(BAZZA_HURT); cam.shake = Math.max(cam.shake, 0.08); break;
         case 'playerDead': {
-          hud.toast(e.pit ? 'Fell in the pit, ya egg! Respawning…' : 'Munted by a pine cone. Respawning…', 'deny');
+          hud.toast('Do you still have that Chip Bro? Respawning…', 'deny');
           ghostActive = true; ghostT = 0; ghostBaseY = Math.max(-0.5, S.player.y + 0.35); ghostYaw = S.player.yaw;
           bazzaGhost.position.set(S.player.x, ghostBaseY, S.player.z);
           bazzaGhost.rotation.y = ghostYaw;
@@ -1380,8 +1355,6 @@ export function createView({ scene, camera, fx, audio, hud, onFridgeSteal }) {
           ghostMat.opacity = 0.82; ghostCapMat.opacity = 0.85; ghostEyeMat.opacity = 0.9;
           bazzaGhost.visible = true;
           fx.emit(S.player.x, Math.max(0.2, S.player.y + 1.0), S.player.z, 26, { color: ['#aaf8ff', '#ffffff', '#6ef7ff'], speed: 4.5, up: 3.2, life: 0.85, size: 0.24, gravity: -1.4 });
-          hud.speech('Do you still have those chips?', () => bazzaGhost.visible ? { x: bazzaGhost.position.x, y: bazzaGhost.position.y + 2.05, z: bazzaGhost.position.z } : null, 'bazza', 2.8);
-          audio.play('blurt', 28, 0.3);
           break;
         }
         case 'respawn': hud.toast(e.text); break;

@@ -235,7 +235,7 @@ export function createHUD(root) {
     set('invYState', v.invertY ? 'On' : 'Off');
     const C = S.combo;
     set('streak', C.streak > 1 ? `×${C.streak} COMBO STREAK` : '');
-    set('deadMsg', P.dead ? `Munted! Back in ${Math.ceil(P.respawnT)}…` : P.freezeT > 0 ? `FROZEN SOLID! ${P.freezeT.toFixed(1)}s` : '');
+    set('deadMsg', P.dead ? `Do you still have that Chip Bro? Back in ${Math.ceil(P.respawnT)}…` : P.freezeT > 0 ? `FROZEN SOLID! ${P.freezeT.toFixed(1)}s` : '');
     els.deadMsg.classList.toggle('on', P.dead || P.freezeT > 0);
 
     dmgFlash = Math.max(0, dmgFlash - dt * 2.2);

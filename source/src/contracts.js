@@ -73,7 +73,7 @@ export const PLAYER_SPAWN = { x: 4.5, y: 0, z: 21.5, yaw: 0 }; // South Yard nea
 // ---------------------------------------------------------------- feel
 export const PLAYER = {
   radius: 0.4, height: 1.8, stepUp: 0.7, speed: 7.2, accel: 70, airAccel: 14, jump: 8.4, gravity: 22,
-  dashSpeed: 21, dashTime: 0.16, dashCd: 1.1, hp: 100, regenDelay: 4, regen: 6, respawn: 3,
+  dashSpeed: 21, dashTime: 0.16, dashCd: 1.1, hp: 100, regenDelay: 4, regen: 6, respawn: 4,
 };
 export const CAMERA = {
   fov: 70, dist: 4.4, shoulder: 0.95, pivotY: 1.55, pitchMin: -35, pitchMax: 65, radius: 0.28,
