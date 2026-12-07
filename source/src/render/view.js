@@ -2,7 +2,7 @@
 // and beams push it in), and turns sim events into particles, sounds and HUD pops. Never mutates the sim.
 import { Vector3, Quaternion, Matrix4, Euler, InstancedMesh, MeshStandardMaterial, Mesh, PlaneGeometry, BoxGeometry, CylinderGeometry, RingGeometry, MeshBasicMaterial, Group, ConeGeometry, CircleGeometry, SphereGeometry, BufferGeometry, Float32BufferAttribute, Line, LineBasicMaterial, AdditiveBlending, DoubleSide } from 'three';
 import { makePlayer, ENEMY_MODEL, makeHealthBar, makeTrap, makeGhost, makeFlyingJandal, applyOutfit } from './models.js';
-import { CAMERA, ENEMIES, TRAPS, TRAP_BY_ID, AFFIXES } from '../contracts.js';
+import { CAMERA, PLAYER, ENEMIES, TRAPS, TRAP_BY_ID, AFFIXES } from '../contracts.js';
 import { sweepSphere, heightAt } from '../sim/world.js';
 import { TEX } from './textures.js';
 
@@ -46,6 +46,39 @@ export function createView({ scene, camera, fx, audio, hud, onFridgeSteal }) {
   freezeBlock.renderOrder = 10;
   freezeBlock.visible = false;
   player.add(freezeBlock);
+
+  // ---- Bazza death ghost (rises, fades & evaporates while asking about the chips)
+  const ghostMat = new MeshStandardMaterial({
+    color: '#c8f9ff', emissive: '#6ef7ff', emissiveIntensity: 0.65, roughness: 0.25,
+    transparent: true, opacity: 0.82, depthWrite: false,
+  });
+  const ghostCapMat = new MeshStandardMaterial({
+    color: '#8be8ff', emissive: '#3fd0ff', emissiveIntensity: 0.45, roughness: 0.4,
+    transparent: true, opacity: 0.85, depthWrite: false,
+  });
+  const ghostEyeMat = new MeshBasicMaterial({ color: '#0c2430', transparent: true, opacity: 0.9, depthWrite: false });
+  const bazzaGhost = new Group();
+  const gBody = new Mesh(new CylinderGeometry(0.28, 0.46, 1.05, 14), ghostMat);
+  gBody.position.y = 0.85;
+  const gTail = new Mesh(new ConeGeometry(0.45, 0.55, 14), ghostMat);
+  gTail.position.y = 0.08; gTail.rotation.x = Math.PI;
+  const gHead = new Mesh(new SphereGeometry(0.29, 14, 12), ghostMat);
+  gHead.position.y = 1.48;
+  const gCap = new Mesh(new CylinderGeometry(0.24, 0.26, 0.16, 14), ghostCapMat);
+  gCap.position.y = 1.72;
+  const gBrim = new Mesh(new CylinderGeometry(0.38, 0.40, 0.03, 14), ghostCapMat);
+  gBrim.position.set(0, 1.65, -0.05);
+  for (const s of [-1, 1]) {
+    const gArm = new Mesh(new CylinderGeometry(0.07, 0.05, 0.52, 8), ghostMat);
+    gArm.position.set(s * 0.36, 1.02, -0.08); gArm.rotation.z = s * 0.55; gArm.rotation.x = -0.35;
+    const gEye = new Mesh(new SphereGeometry(0.045, 8, 8), ghostEyeMat);
+    gEye.position.set(s * 0.1, 1.5, -0.26);
+    bazzaGhost.add(gArm, gEye);
+  }
+  bazzaGhost.add(gBody, gTail, gHead, gCap, gBrim);
+  bazzaGhost.visible = false;
+  scene.add(bazzaGhost);
+  let ghostActive = false, ghostT = 0, ghostBaseY = 0, ghostYaw = 0;
 
   const enemies = new Map(); // id → {root, bar, type, lastHp, pop, dist}
   const fallingPests = []; // pests mid-plunge into a pit for cartoon tumble + theme death gag
@@ -239,6 +272,7 @@ export function createView({ scene, camera, fx, audio, hud, onFridgeSteal }) {
     shredChunks.length = 0;
     for (const [, r] of traps) scene.remove(r);
     traps.clear();
+    ghostActive = false; ghostT = 0; bazzaGhost.visible = false;
   }
 
   // ------------------------------------------------------------------ camera rig
@@ -259,6 +293,31 @@ export function createView({ scene, camera, fx, audio, hud, onFridgeSteal }) {
   }
   function updateCamera(dt, S, ctl, alpha = 1) {
     const P = S.player;
+    if (ghostActive) {
+      if (!P.dead || ghostT >= PLAYER.respawn) {
+        ghostActive = false;
+        bazzaGhost.visible = false;
+      } else {
+        ghostT += dt;
+        const p = Math.min(1, ghostT / PLAYER.respawn);
+        const fade = Math.max(0, 1 - p * p);
+        bazzaGhost.position.y = ghostBaseY + p * 3.2 + Math.sin(t * 5.2) * 0.1;
+        bazzaGhost.rotation.y = ghostYaw + Math.sin(t * 2.6) * 0.2;
+        bazzaGhost.scale.set(1 - p * 0.32, 1 + p * 0.42, 1 - p * 0.32);
+        ghostMat.opacity = 0.82 * fade;
+        ghostCapMat.opacity = 0.85 * fade;
+        ghostEyeMat.opacity = 0.9 * fade;
+        if (Math.random() < 0.45) {
+          fx.emit(
+            bazzaGhost.position.x + (Math.random() - 0.5) * 0.65,
+            bazzaGhost.position.y + 0.5 + Math.random() * 0.9,
+            bazzaGhost.position.z + (Math.random() - 0.5) * 0.65,
+            1,
+            { color: ['#aaf8ff', '#ffffff', '#6ef7ff'], speed: 0.9, up: 1.5, life: 0.6, size: 0.18, gravity: -1.3 },
+          );
+        }
+      }
+    }
     const ip = interpPlayer(P, alpha);
     const ky = 1 - Math.exp(-12 * dt);
     cam.pivot.x = ip.x;
@@ -327,6 +386,31 @@ export function createView({ scene, camera, fx, audio, hud, onFridgeSteal }) {
 
   function syncPlayer(dt, S, ctl, alpha = 1) {
     const P = S.player;
+    if (ghostActive) {
+      if (!P.dead || ghostT >= PLAYER.respawn) {
+        ghostActive = false;
+        bazzaGhost.visible = false;
+      } else {
+        ghostT += dt;
+        const p = Math.min(1, ghostT / PLAYER.respawn);
+        const fade = Math.max(0, 1 - p * p);
+        bazzaGhost.position.y = ghostBaseY + p * 3.2 + Math.sin(t * 5.2) * 0.1;
+        bazzaGhost.rotation.y = ghostYaw + Math.sin(t * 2.6) * 0.2;
+        bazzaGhost.scale.set(1 - p * 0.32, 1 + p * 0.42, 1 - p * 0.32);
+        ghostMat.opacity = 0.82 * fade;
+        ghostCapMat.opacity = 0.85 * fade;
+        ghostEyeMat.opacity = 0.9 * fade;
+        if (Math.random() < 0.45) {
+          fx.emit(
+            bazzaGhost.position.x + (Math.random() - 0.5) * 0.65,
+            bazzaGhost.position.y + 0.5 + Math.random() * 0.9,
+            bazzaGhost.position.z + (Math.random() - 0.5) * 0.65,
+            1,
+            { color: ['#aaf8ff', '#ffffff', '#6ef7ff'], speed: 0.9, up: 1.5, life: 0.6, size: 0.18, gravity: -1.3 },
+          );
+        }
+      }
+    }
     const ip = interpPlayer(P, alpha);
     player.position.set(ip.x, ip.y, ip.z);
     const pg = heightAt(ip.x, ip.z, ip.y + 0.5, 0.2);
@@ -1287,7 +1371,19 @@ export function createView({ scene, camera, fx, audio, hud, onFridgeSteal }) {
         case 'levelStart': audio.play('horn'); hud.banner(`LEVEL ${e.level}`, `${e.name}${S.layout.forks ? ' · watch the forks — they\'ll take the other path' : ''}`, '#ffd21f'); hud.toast(`Traps refunded: +${e.refund} shrapnel · fridge restocked from the dairy`); break;
         case 'waveClear': audio.play('clear'); hud.banner('WAVE CLEARED — CHUR!', `+${e.bonus} shrapnel · build up, then press G`, '#4dff7a'); break;
         case 'playerHurt': hud.hurt(); audio.play('hurt', null, 0.1); if (Math.random() < 0.5) bazzaSay(BAZZA_HURT); cam.shake = Math.max(cam.shake, 0.08); break;
-        case 'playerDead': hud.toast('Munted by a pine cone. Respawning…', 'deny'); break;
+        case 'playerDead': {
+          hud.toast('Munted by a pine cone. Respawning…', 'deny');
+          ghostActive = true; ghostT = 0; ghostBaseY = S.player.y + 0.2; ghostYaw = S.player.yaw;
+          bazzaGhost.position.set(S.player.x, ghostBaseY, S.player.z);
+          bazzaGhost.rotation.y = ghostYaw;
+          bazzaGhost.scale.set(1, 1, 1);
+          ghostMat.opacity = 0.82; ghostCapMat.opacity = 0.85; ghostEyeMat.opacity = 0.9;
+          bazzaGhost.visible = true;
+          fx.emit(S.player.x, S.player.y + 1.0, S.player.z, 26, { color: ['#aaf8ff', '#ffffff', '#6ef7ff'], speed: 4.5, up: 3.2, life: 0.85, size: 0.24, gravity: -1.4 });
+          hud.speech('Do you still have those chips?', () => bazzaGhost.visible ? { x: bazzaGhost.position.x, y: bazzaGhost.position.y + 2.05, z: bazzaGhost.position.z } : null, 'bazza', 2.8);
+          audio.play('blurt', 28, 0.3);
+          break;
+        }
         case 'respawn': hud.toast(e.text); break;
         case 'msg': hud.toast(e.text); break;
         case 'deny': hud.toast(e.text, 'deny'); audio.play('deny', null, 0.2); break;
