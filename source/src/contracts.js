@@ -148,6 +148,10 @@ export const ENEMIES = {
   wetaling: { name: 'Wētāling', hp: 18, speed: 8.2, radius: 0.3, height: 0.52, mass: 0.4, drain: 1, bounty: 6 },
   boss: { name: 'The Council Inspector', hp: 1150, speed: 2.3, radius: 0.95, height: 2.55, mass: 7.5, drain: 8, bounty: 220,
     boss: true, shockCd: 5.5, shockR: 7.0, ticketCd: 2.6, demolishCd: 5.2, ticketDmg: 6, demolishDmg: 14, ticketRange: 34, demolishRange: 26 },
+  ute: { name: 'Backcountry Red Ute', hp: 820, speed: 11.5, radius: 1.25, height: 1.65, mass: 9.0, drain: 6, bounty: 190,
+    boss: true, ute: true, dogCd: 9.0 },
+  collie: { name: 'Sheepdog Pip', hp: 110, speed: 9.2, radius: 0.45, height: 0.85, mass: 0.9, drain: 1, bounty: 30,
+    dog: true, biteDmg: 6, biteCd: 1.1 },
 };
 
 // ---------------------------------------------------------------- wave mutators & elite affixes
@@ -171,7 +175,7 @@ export const WAVES = [
   { name: 'Hot Chip Heist', groups: [['gull', 16, 0.7, 'A', 0], ['pukeko', 5, 2.0, 'A', 2], ['possum', 3, 4.5, 'A', 3], ['raider', 2, 5.0, 'A', 7]] },
   { name: 'Swooping Season', groups: [['gull', 16, 0.75, 'A', 0], ['magpie', 6, 1.8, 'A', 2], ['hedgehog', 4, 3.5, 'A', 3], ['raider', 3, 5.0, 'A', 4], ['mower', 2, 6.0, 'A', 6]] },
   { name: '3 AM Pie Run', groups: [['gull', 22, 0.5, 'A', 0], ['pukeko', 6, 1.8, 'A', 2], ['kea', 4, 3.2, 'A', 2], ['magpie', 6, 1.6, 'A', 3], ['shaman', 2, 6.5, 'A', 4], ['raider', 4, 4.2, 'A', 3], ['mower', 3, 5.5, 'A', 5]] },
-  { name: 'Possum Pile-On', groups: [['gull', 18, 0.6, 'A', 0], ['possum', 8, 1.9, 'A', 2], ['hedgehog', 5, 3.0, 'A', 3], ['weta', 2, 7.0, 'A', 5], ['magpie', 6, 1.8, 'A', 3], ['shaman', 3, 5.0, 'A', 4], ['raider', 4, 4.2, 'A', 4], ['mower', 3, 5.0, 'A', 6]] },
+  { name: 'Possum Pile-On', groups: [['gull', 18, 0.6, 'A', 0], ['possum', 8, 1.9, 'A', 2], ['hedgehog', 5, 3.0, 'A', 3], ['weta', 2, 7.0, 'A', 5], ['magpie', 6, 1.8, 'A', 3], ['shaman', 3, 5.0, 'A', 4], ['raider', 4, 4.2, 'A', 4], ['mower', 3, 5.0, 'A', 6], ['ute', 1, 1, 'A', 8]] },
   { name: 'Sunday Arvo Lawn Rage', groups: [['gull', 28, 0.35, 'A', 0], ['pukeko', 8, 1.5, 'A', 2], ['kea', 5, 2.8, 'A', 2], ['magpie', 8, 1.4, 'A', 2], ['shaman', 3, 4.8, 'A', 3], ['raider', 6, 3.6, 'A', 3], ['mower', 4, 3.5, 'A', 4], ['possum', 5, 2.4, 'A', 8]] },
   { name: 'Long Weekend Traffic', groups: [['gull', 24, 0.45, 'A', 0], ['possum', 8, 1.8, 'A', 2], ['hedgehog', 6, 2.6, 'A', 2], ['weta', 3, 5.5, 'A', 3], ['magpie', 10, 1.2, 'A', 2], ['shaman', 3, 4.5, 'A', 3], ['raider', 6, 3.5, 'A', 4], ['mower', 5, 3.8, 'A', 5]] },
   { name: 'THE BIG MOW', groups: [['gull', 32, 0.35, 'A', 0], ['pukeko', 9, 1.4, 'A', 2], ['kea', 6, 2.5, 'A', 2], ['hedgehog', 6, 2.8, 'A', 3], ['weta', 4, 5.5, 'A', 4], ['magpie', 10, 1.3, 'A', 2], ['possum', 9, 1.8, 'A', 3], ['shaman', 4, 4.2, 'A', 4], ['raider', 7, 3.2, 'A', 4], ['mower', 8, 3.0, 'A', 5], ['gull', 18, 0.25, 'A', 16]] },
@@ -181,7 +185,7 @@ export const WAVES_PER_LEVEL = 10;
 // difficulty step for a wave: ramps through each 10-wave level, and each new level starts 7 steps harder
 export const waveDifficulty = (level, wave) => (level - 1) * 7 + wave;
 // RAIN OF CHIPS super: kill points needed to charge it (chip kills don't count), and how long it pours
-export const CHIPS = { need: 40, points: { gull: 1, magpie: 2, shaman: 4, possum: 2, raider: 3, mower: 5, pukeko: 2, hedgehog: 3, kea: 3, weta: 4, wetaling: 1, boss: 10 }, windup: 1.2, duration: 4.5 };
+export const CHIPS = { need: 40, points: { gull: 1, magpie: 2, shaman: 4, possum: 2, raider: 3, mower: 5, pukeko: 2, hedgehog: 3, kea: 3, weta: 4, wetaling: 1, boss: 10, ute: 8, collie: 2 }, windup: 1.2, duration: 4.5 };
 export const FEVER = {
   max: 100, duration: 8, maxExt: 4, extPerKill: 0.5, idleDelay: 4, decayPerSec: 8,
   comboGain: 5, yeetGain: 9, hazardGain: 10, critGain: 4,
@@ -246,11 +250,15 @@ export const ACHIEVEMENTS = [
 export function waveFor(d, rnd, bossWave) {
   if (d < WAVES.length) return WAVES[d];
   const isBossWave = bossWave !== undefined ? bossWave : (d % WAVES_PER_LEVEL === WAVES_PER_LEVEL - 1);
+  const isMidUte = bossWave === undefined && (d % WAVES_PER_LEVEL === 4);
   const budget = 46 + d * 14, groups = [], names = ['Pest Control Failure', 'Bring A Plate', 'Long Lunch Riot', 'Boxing Day Sales', 'Smoko Stampede', 'Feral Fortnight', 'Just One More Wave', 'The Neighbours Called'];
   let left = budget, t = 0;
   if (isBossWave) {
     const bossCount = d < 10 ? 1 : 1 + Math.floor(rnd() * 5);
-    groups.push(['boss', bossCount, 3.5, 'A', 6]);
+    const useUte = d >= 10 && Math.floor(d / WAVES_PER_LEVEL) % 2 === 1;
+    groups.push([useUte ? 'ute' : 'boss', useUte ? Math.min(2, bossCount) : bossCount, 3.5, 'A', 6]);
+  } else if (isMidUte) {
+    groups.push(['ute', 1, 1, 'A', 7]);
   }
   while (left > 0) {
     const r = rnd();

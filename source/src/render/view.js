@@ -1,7 +1,7 @@
 // View: mirrors sim.state into three.js objects every frame, runs the third-person camera rig (sphere-swept so walls
 // and beams push it in), and turns sim events into particles, sounds and HUD pops. Never mutates the sim.
 import { Vector3, Quaternion, Matrix4, Euler, InstancedMesh, MeshStandardMaterial, Mesh, PlaneGeometry, BoxGeometry, CylinderGeometry, RingGeometry, MeshBasicMaterial, Group, ConeGeometry, CircleGeometry, SphereGeometry, BufferGeometry, Float32BufferAttribute, Line, LineBasicMaterial, AdditiveBlending, DoubleSide } from 'three';
-import { makePlayer, ENEMY_MODEL, makeHealthBar, makeTrap, makeGhost, makeFlyingJandal, applyOutfit } from './models.js';
+import { makePlayer, ENEMY_MODEL, makeHealthBar, makeTrap, makeGhost, makeFlyingJandal, applyOutfit, makeUteBoss, makeBushie } from './models.js';
 import { CAMERA, PLAYER, ENEMIES, TRAPS, TRAP_BY_ID, AFFIXES } from '../contracts.js';
 import { sweepSphere, heightAt } from '../sim/world.js';
 import { TEX } from './textures.js';
@@ -20,8 +20,10 @@ const KILL_FX = {
   weta: { color: ['#7a3e16', '#c8e060', '#3a1c0a'], n: 36, speed: 6.5, size: 0.26, gravity: 7 },
   wetaling: { color: ['#7a3e16', '#c8e060'], n: 14, speed: 4.5, size: 0.16, gravity: 6 },
   boss: { color: ['#ff6a14', '#4c545e', '#ffd21f', '#ffffff'], n: 75, speed: 10, size: 0.38, gravity: 8 },
+  ute: { color: ['#c62828', '#ff6a14', '#333333', '#ffd21f'], n: 65, speed: 10, size: 0.36, gravity: 8 },
+  collie: { color: ['#1b1d22', '#f4f6f8', '#ffd21f'], n: 24, speed: 5.5, size: 0.22, gravity: 4 },
 };
-const DIE_SFX = { gull: 'gullDie', magpie: 'gullDie', shaman: 'shamanBreak', possum: 'possumDie', raider: 'raiderBoom', mower: 'mowerDie', pukeko: 'gullDie', hedgehog: 'possumDie', kea: 'gullDie', weta: 'shamanBreak', wetaling: 'possumDie', boss: 'mowerDie' };
+const DIE_SFX = { gull: 'gullDie', magpie: 'gullDie', shaman: 'shamanBreak', possum: 'possumDie', raider: 'raiderBoom', mower: 'mowerDie', pukeko: 'gullDie', hedgehog: 'possumDie', kea: 'gullDie', weta: 'shamanBreak', wetaling: 'possumDie', boss: 'mowerDie', ute: 'mowerDie', collie: 'possumDie' };
 
 export function createView({ scene, camera, fx, audio, hud, onFridgeSteal }) {
   const player = makePlayer();
@@ -79,6 +81,15 @@ export function createView({ scene, camera, fx, audio, hud, onFridgeSteal }) {
   bazzaGhost.visible = false;
   scene.add(bazzaGhost);
   let ghostActive = false, ghostT = 0, ghostBaseY = 0, ghostYaw = 0;
+
+  // ---- Backcountry Red Ute wreck + Good Keen Bushie for the "Bugger." punchline
+  const uteWreck = makeUteBoss();
+  uteWreck.visible = false;
+  scene.add(uteWreck);
+  const bushie = makeBushie();
+  bushie.visible = false;
+  scene.add(bushie);
+  let wreckT = 0, wreckCamT = 0;
 
   const enemies = new Map(); // id → {root, bar, type, lastHp, pop, dist}
   const fallingPests = []; // pests mid-plunge into a pit for cartoon tumble + theme death gag
@@ -273,6 +284,7 @@ export function createView({ scene, camera, fx, audio, hud, onFridgeSteal }) {
     for (const [, r] of traps) scene.remove(r);
     traps.clear();
     ghostActive = false; ghostT = 0; bazzaGhost.visible = false;
+    wreckT = 0; wreckCamT = 0; uteWreck.visible = false; bushie.visible = false;
   }
 
   // ------------------------------------------------------------------ camera rig
@@ -292,6 +304,13 @@ export function createView({ scene, camera, fx, audio, hud, onFridgeSteal }) {
     return _ip;
   }
   function updateCamera(dt, S, ctl, alpha = 1) {
+    if (wreckCamT > 0) {
+      wreckCamT -= dt;
+      const wx = uteWreck.position.x, wy = uteWreck.position.y + 1.1, wz = uteWreck.position.z;
+      camera.position.set(wx + 5.2, wy + 2.6, wz + 6.4);
+      camera.lookAt(wx + 0.6, wy, wz);
+      return;
+    }
     const P = S.player;
     const ip = interpPlayer(P, alpha);
     const ky = 1 - Math.exp(-12 * dt);
@@ -641,6 +660,8 @@ export function createView({ scene, camera, fx, audio, hud, onFridgeSteal }) {
     weta: ['MIND THE NYMPHS!', 'CHUR FROM THE BUSH!', 'BIG MUMMA COMING THROUGH!'],
     wetaling: ['ANKLE BITE!', 'NIBBLE NIBBLE!', 'GUMBOOT SNACK!'],
     boss: ['HAVE YOU GOT RESOURCE CONSENT FOR THIS DECK?!', 'THAT NO. 8 WIRE IS NOT UP TO CODE, MATE!', 'SECTION 42 INFRINGEMENT! PAYABLE IN SHRAPNEL!', 'UNCONSENTED WORK! SHUTTING IT DOWN!'],
+    ute: ['HOLD ON MATE, SHE GETS A BIT BUMPY!', 'BACKROADS SHORT CUT!', 'THROUGH THE HEDGE, BRO!'],
+    collie: ['ARF! ARF!', 'ROUND \'EM UP!', 'HEAD \'EM OFF!'],
   };
   const TAUNT = ['GOT YA BRO!', 'Hehehe, sucked in!', 'Bullseye!', 'Pine cone to the face!'];
   let pestChat = 3;
@@ -758,6 +779,14 @@ export function createView({ scene, camera, fx, audio, hud, onFridgeSteal }) {
         if (Pp.armL) { Pp.armL.rotation.y = e.stunT > 0 ? -1.1 : 0.15; Pp.armL.rotation.x = e.stunT > 0 ? 0.3 : -0.2; }
         if (Pp.armR) Pp.armR.rotation.x = e.shockWind > 0 ? -1.6 + Math.sin(t * 25) * 0.2 : Math.sin(ph) * 0.35;
         if (e.shockWind > 0) R.scale.setScalar(1 + Math.sin(t * 30) * 0.04);
+      } else if (e.type === 'ute') {
+        if (Pp.wheels) for (const w of Pp.wheels) w.rotation.x -= dt * (e.bogT > 0 ? 2 : 12);
+        Pp.body.position.y = e.onGround ? Math.abs(Math.sin(v.roll * 4)) * 0.06 : 0;
+        Pp.body.rotation.z = Math.sin(e.zigT || 0) * 0.08;
+      } else if (e.type === 'collie') {
+        const ph = v.roll * 7;
+        if (Pp.legs) Pp.legs.forEach((l, i) => { l.rotation.x = Math.sin(ph + (i % 2 ? Math.PI : 0)) * 0.7; });
+        if (Pp.tail) Pp.tail.rotation.z = Math.sin(t * 16 + e.id) * 0.6;
       } else if (e.type === 'pukeko') {
         const ph = v.roll * 5.2;
         Pp.legs[0].rotation.x = Math.sin(ph) * 1.05; Pp.legs[1].rotation.x = -Math.sin(ph) * 1.05;
@@ -1367,6 +1396,25 @@ export function createView({ scene, camera, fx, audio, hud, onFridgeSteal }) {
         case 'deny': hud.toast(e.text, 'deny'); audio.play('deny', null, 0.2); break;
         case 'cone': audio.play('cone', null, 0.1); break;
         case 'coneHit': fx.emit(e.x, e.y, e.z, 10, { color: ['#7a4a22', '#4a2a10'], speed: 3, life: 0.5, size: 0.15, gravity: 9 }); break;
+        case 'dogDeploy':
+          audio.play('squawk', null, 0.08);
+          fx.emit(e.x, e.y, e.z, 14, { color: ['#ffffff', '#1b1d22', '#ffd21f'], speed: 4, up: 2.5, life: 0.6, size: 0.18, gravity: 7 });
+          hud.floater('SHEEPDOG PIP!', 'trap', e.x, e.y + 1.4, e.z);
+          break;
+        case 'uteDestroyed':
+          uteWreck.position.set(e.x, e.y, e.z);
+          uteWreck.rotation.set(0.08, e.yaw, 0.22);
+          uteWreck.visible = true;
+          bushie.position.set(e.x + 1.8, e.y, e.z + 0.6);
+          bushie.lookAt(e.x, e.y + 0.6, e.z);
+          bushie.visible = true;
+          wreckT = 4.2; wreckCamT = 1.9;
+          audio.duck(true);
+          setTimeout(() => audio.duck(false), 2400);
+          setTimeout(() => audio.play('bugger', null, 0.1), 360);
+          hud.banner('Bugger.', 'The Good Keen Bushie surveys the wreck', '#ff6a3d');
+          hud.speech('Bugger.', () => bushie.visible ? { x: bushie.position.x, y: bushie.position.y + 2.0, z: bushie.position.z } : null, 'bazza', 3.4);
+          break;
         case 'impact':
           if (e.w === 'demolish') {
             audio.play('thud', null, 0.08);
@@ -1740,6 +1788,11 @@ export function createView({ scene, camera, fx, audio, hud, onFridgeSteal }) {
       if (Math.random() < 0.6) fx.emit(f.x, f.y, f.z, 1, { color: ['#ffffff', '#cfe0ff'], speed: 0.3, life: 0.25, size: 0.18, gravity: 0, alpha: 0.5 });
     }
     for (const b of bolts) if (b.userData.life > 0) { b.userData.life -= dt; b.material.opacity = Math.max(0, b.userData.life / 0.16); if (b.userData.life <= 0) b.visible = false; }
+    if (wreckT > 0) {
+      wreckT -= dt;
+      if (Math.random() < 0.55) fx.emit(uteWreck.position.x + (Math.random() - 0.5) * 0.8, uteWreck.position.y + 1.2, uteWreck.position.z - 0.8, 1, { color: ['#222222', '#444444', '#ff6a1a'], speed: 1.2, up: 2.4, life: 0.9, size: 0.35, gravity: -1.5 });
+      if (wreckT <= 0) { uteWreck.visible = false; bushie.visible = false; }
+    }
     // mower drone loudness follows the nearest mower
     let near = 99;
     for (const e of S.enemies) if (e.type === 'mower') near = Math.min(near, Math.hypot(e.x - S.player.x, e.z - S.player.z));

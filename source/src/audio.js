@@ -143,6 +143,29 @@ export function createAudio() {
       for (let i = 0; i < 14; i++) tone('triangle', 110, 90, 0.06, 0.12 + i * 0.012, t + i * 0.08);
       noise(1.6, 0.45, 'highpass', 5000, 8000, 0.6, t + 1.15); tone('sine', 55, 40, 1.2, 0.5, t + 1.15);
     },
+    bugger() { // laconic Kiwi bushman "Bugger." — original speechSynthesis en-NZ or deep Web Audio formant fallback
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        try {
+          const u = new SpeechSynthesisUtterance('Bugger.');
+          const voices = window.speechSynthesis.getVoices?.() || [];
+          const nz = voices.find((v) => /en-NZ/i.test(v.lang)) || voices.find((v) => /en-AU|en-GB/i.test(v.lang));
+          if (nz) u.voice = nz;
+          u.lang = 'en-NZ'; u.pitch = 0.72; u.rate = 0.82; u.volume = 0.95;
+          window.speechSynthesis.speak(u);
+          return;
+        } catch {}
+      }
+      const t = now(), o = ctx.createOscillator(), g = ctx.createGain(), f1 = ctx.createBiquadFilter(), f2 = ctx.createBiquadFilter();
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(108, t); o.frequency.linearRampToValueAtTime(92, t + 0.18);
+      o.frequency.setValueAtTime(98, t + 0.22); o.frequency.linearRampToValueAtTime(76, t + 0.52);
+      f1.type = 'bandpass'; f1.frequency.setValueAtTime(620, t); f1.frequency.linearRampToValueAtTime(520, t + 0.52); f1.Q.value = 4;
+      f2.type = 'bandpass'; f2.frequency.setValueAtTime(1150, t); f2.frequency.linearRampToValueAtTime(980, t + 0.52); f2.Q.value = 5;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.42, t + 0.04);
+      g.gain.setValueAtTime(0.12, t + 0.20); g.gain.exponentialRampToValueAtTime(0.36, t + 0.25);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.56);
+      o.connect(f1); o.connect(f2); f1.connect(g); f2.connect(g); g.connect(master); o.start(t); o.stop(t + 0.58);
+    },
     chipThunk() { tone('sine', 380 + Math.random() * 200, 140, 0.09, 0.22); noise(0.06, 0.25, 'bandpass', 1800, 900, 2); },
     poosplat() { noise(0.25, 0.7, 'lowpass', 1800, 300, 1); tone('sine', 300, 80, 0.15, 0.3); },
     laugh() { // hilarious "HA-HA-HA-HA-HA!" cackle when a pest steals a beer

@@ -96,4 +96,33 @@ for (const cfg of [{ seed: 4207, classic: true }, { seed: 4207, classic: false }
   }
 }
 
+// 4. Red Ute boss + Sheepdog Pip acceptance check (no stuck, dog deploy/herd, uteDestroyed event)
+{
+  const sim = createSim({ seed: 4207, classic: true });
+  const S = sim.state, A = S.layout.arena, P = S.player;
+  S.phase = 'wave'; S.spawnQ = [{ t: 0, type: 'ute', door: 0 }];
+  sim.step(1 / 60, blankCmd());
+  const ute = S.enemies.find((e) => e.type === 'ute');
+  if (!ute) fail('ute did not spawn');
+  P.x = 0; P.z = 5; P.y = 0;
+  let sawDog = false, sawDestroyed = false;
+  for (let i = 0; i < 60 * 12; i++) {
+    sim.step(1 / 60, blankCmd());
+    for (const ev of sim.drainEvents()) {
+      if (ev.type === 'dogDeploy') sawDog = true;
+      if (ev.type === 'uteDestroyed') sawDestroyed = true;
+    }
+    if (!ute.dead) checkBounds('ute', ute.x, ute.z, ENEMIES.ute.radius, A);
+    if (i === 300) ute.hp = 1; // let next damage or pit or direct hit destroy it
+    if (i === 310 && !ute.dead) {
+      // shoot a fizz bolt straight at the ute
+      const dx = ute.x - P.x, dy = ute.y + 0.8 - (P.y + 1.4), dz = ute.z - P.z;
+      const l = Math.hypot(dx, dy, dz) || 1;
+      sim.step(1 / 60, { ...blankCmd(), fire: true, aimYaw: Math.atan2(-dx, -dz), rayO: { x: P.x, y: P.y + 1.4, z: P.z }, rayD: { x: dx / l, y: dy / l, z: dz / l } });
+    }
+  }
+  if (!sawDog) fail('ute did not deploy Sheepdog Pip near Bazza');
+  if (!sawDestroyed) fail('destroying ute did not emit uteDestroyed');
+}
+
 console.log('stucktest: ALL CHECKS PASSED');

@@ -393,6 +393,7 @@ export function createSim({ seed = 4207, classic = false, gen = false, perks = n
       chewTrapId: 0, chewTrapT: 0, trapChewCd: 0, chewTried: type === 'mower' ? new Set() : null,
       vaultCd: 0, curledT: 0, sabotageCd: 1.5 + rng(), knifeCd: 2.0 + rng() * 1.5,
       warpTarget: null, warpRolled: false, warpSeekT: 0,
+      bogT: 0, dogCd: 1.5, dogId: 0, biteCd: 0, zigT: rng() * 6,
     };
     if (D.flyer && !opts) { e.y = D.flyY || 2.2; e.onGround = false; }
     e.start = { x: e.x, z: e.z };
@@ -456,12 +457,13 @@ export function createSim({ seed = 4207, classic = false, gen = false, perks = n
         ev('synergy', { text: 'ELECTRO-SKID!', color: '#66ccff', x: e.x, y: e.y + D.height + 0.4, z: e.z });
       } else if (src === 'sizzle' && (e.mar || e.chain.includes('marmite')) && e.affix !== 'fireproof') {
         mult *= 1.4; e.burnT = Math.max(e.burnT, 3.0);
-        ev('synergy', { text: 'FLAMING MARMITE!', color: '#ff7a1a', x: e.x, y: e.y + D.height + 0.4, z: e.z });
+        ev('synergy', { text: 'FLAMING SPREAD!', color: '#ff7a1a', x: e.x, y: e.y + D.height + 0.4, z: e.z });
       } else if ((src === 'jandal' || src === 'gate' || src === 'stomper') && (!e.onGround || e.chain.includes('catapult'))) {
         mult *= 1.35;
         ev('synergy', { text: 'AIRBORNE SLAM!', color: '#ffd21f', x: e.x, y: e.y + D.height + 0.4, z: e.z });
       }
     }
+    if (D.ute && (e.bogT > 0 || e.stunT > 0) && dmg > 0) mult *= 1.6;
     if (e.affix === 'fireproof' && src === 'sizzle') mult *= 0.35;
     if (e.affix === 'armored') {
       if (src === 'fizz' || src === 'jandal') mult *= 0.65;
@@ -535,6 +537,7 @@ export function createSim({ seed = 4207, classic = false, gen = false, perks = n
     if (e.chain.length >= 3) dropPickup(e.x, e.y + 0.8, e.z, 12 * e.chain.length);
     if (D.boss) {
       for (let i = 0; i < 6; i++) dropPickup(e.x + (rng() - 0.5) * 2, e.y + 1.2, e.z + (rng() - 0.5) * 2, 35);
+      if (D.ute) ev('uteDestroyed', { id: e.id, x: e.x, y: e.y, z: e.z, yaw: e.yaw });
     } else if (e.type === 'shaman') {
       const r2 = (D.shieldR + 0.9) * (D.shieldR + 0.9);
       for (const g of S.enemies) {
@@ -830,6 +833,10 @@ export function createSim({ seed = 4207, classic = false, gen = false, perks = n
             continue;
           }
           if (ENEMIES[e.type].spiky) e.curledT = Math.max(e.curledT || 0, 3.0);
+          if (ENEMIES[e.type].ute) {
+            if (!tr.inside.has(e)) ev('synergy', { text: 'UTE BOGGED!', color: '#5ad1ff', x: e.x, y: e.y + 2.0, z: e.z });
+            e.bogT = Math.max(e.bogT || 0, 2.5);
+          }
           e.onWet = true; e.wetX = tr.nx; e.wetZ = tr.nz;
           if (!tr.inside.has(e)) {
             damage(e, 0, 'wet', { kx: tr.nx * push, kz: tr.nz * push });
@@ -840,6 +847,10 @@ export function createSim({ seed = 4207, classic = false, gen = false, perks = n
         const slow = [T.slow, 0.20, 0.14][tier - 1], linger = [T.linger, 1.2, 1.6][tier - 1];
         for (const e of now) {
           if (e.affix === 'unstoppable') continue;
+          if (ENEMIES[e.type].ute) {
+            if (!tr.inside.has(e)) ev('synergy', { text: 'UTE BOGGED!', color: '#c49456', x: e.x, y: e.y + 2.0, z: e.z });
+            e.bogT = Math.max(e.bogT || 0, 2.5);
+          }
           e.mar = true; e.slowT = linger; e.slowMul = slow;
           if (!tr.inside.has(e)) { tag(e, 'marmite'); ev('trap', { act: 'fire', trap: tr, x: e.x, z: e.z }); tr.fired++; }
         }
@@ -1357,11 +1368,63 @@ export function createSim({ seed = 4207, classic = false, gen = false, perks = n
       } else if (e.type === 'magpie' || e.type === 'kea') {
         e.diving = false;
       }
+      // ---- Backcountry Red Ute: erratic backroads shortcuts, drops Sheepdog Pip, gets bogged in traps
+      if (D.ute) {
+        e.bogT = Math.max(0, (e.bogT || 0) - h);
+        e.dogCd = Math.max(0, (e.dogCd || 0) - h);
+        e.zigT = (e.zigT || 0) + h * 2.4;
+        const pd = Math.hypot(P.x - e.x, P.z - e.z);
+        if (!P.dead && pd < 24 && Math.abs(P.y - e.y) < 5) {
+          const ax = P.x - e.x, az = P.z - e.z, al = Math.hypot(ax, az) || 1;
+          const weave = Math.sin(e.zigT) * 4.0;
+          tx = P.x - (az / al) * weave; tz = P.z + (ax / al) * weave;
+        } else {
+          const ax = S.layout.goal.x - e.x, az = S.layout.goal.z - e.z, al = Math.hypot(ax, az) || 1;
+          const weave = Math.sin(e.zigT) * 3.5;
+          tx = tx - (az / al) * weave; tz = tz + (ax / al) * weave;
+        }
+        const dogAlive = e.dogId && S.enemies.some((x) => !x.dead && x.id === e.dogId);
+        if (!P.dead && !dogAlive && e.dogCd <= 0 && pd < 16) {
+          e.dogCd = D.dogCd;
+          const prevLen = S.enemies.length;
+          spawnEnemy('collie', e.door, { x: e.x + 1.0, y: e.y + 0.6, z: e.z, path: e.path, route: e.route, wp: e.wp });
+          const pup = S.enemies[prevLen];
+          if (pup) { pup.vy = 4.2; pup.onGround = false; e.dogId = pup.id; }
+          ev('dogDeploy', { id: e.id, x: e.x, y: e.y + 1.2, z: e.z });
+        }
+      }
+      // ---- Sheepdog Pip: distracted by sheep (raiders), otherwise circles/cuts off & bites Bazza
+      if (D.dog) {
+        e.biteCd = Math.max(0, (e.biteCd || 0) - h);
+        let sheep = null, sd = 16;
+        for (const g of S.enemies) {
+          if (g.dead || g.type !== 'raider') continue;
+          const d = Math.hypot(g.x - e.x, g.z - e.z);
+          if (d < sd) { sd = d; sheep = g; }
+        }
+        if (sheep) {
+          e.orbitAng = (e.orbitAng || 0) + e.orbitDir * 2.4 * h;
+          tx = sheep.x + Math.cos(e.orbitAng) * 2.2;
+          tz = sheep.z + Math.sin(e.orbitAng) * 2.2;
+        } else if (!P.dead) {
+          e.orbitAng = (e.orbitAng || 0) + e.orbitDir * 2.2 * h;
+          const cutX = P.x + P.vx * 0.4, cutZ = P.z + P.vz * 0.4;
+          tx = cutX + Math.cos(e.orbitAng) * 2.4;
+          tz = cutZ + Math.sin(e.orbitAng) * 2.4;
+          const pd = Math.hypot(P.x - e.x, P.z - e.z);
+          if (pd < 1.35 && Math.abs(P.y - e.y) < 1.8) {
+            const hd = pd || 1;
+            P.vx += ((P.x - e.x) / hd) * 5.5; P.vz += ((P.z - e.z) / hd) * 5.5;
+            if (e.biteCd <= 0) { e.biteCd = D.biteCd; hurtPlayer(D.biteDmg, e.x, e.z); }
+          }
+        }
+      }
       const dx = tx - e.x, dz = tz - e.z, dist = Math.hypot(dx, dz);
       e.jumpCd -= h; e.dashT -= h; e.sideT -= h; e.planT -= h; e.avoidCd -= h;
       if (e.planT <= 0) { e.planT = 0.7 + rng() * 0.4; if (iq() > 0) chooseRoute(e, false); }
       const GOAL = S.layout.goal;
       let speed = D.speed * (e.slowT > 0 ? e.slowMul : 1) * (S.mutator?.speedMul || 1);
+      if (D.ute && e.bogT > 0) speed *= 0.18;
       if (D.spiky) {
         e.curledT = Math.max(0, (e.curledT || 0) - h);
         if (e.curledT > 0) { speed = D.speed * 1.55 * (S.mutator?.speedMul || 1); e.onWet = false; e.mar = false; }
@@ -1598,6 +1661,9 @@ export function createSim({ seed = 4207, classic = false, gen = false, perks = n
               if (e.type === 'raider') {
                 damageBarricade(tr, 110); e.chewCd = 1.0;
                 damage(e, 60, 'barricade', { kx: -(tr.x - e.x) * 8, kz: -(tr.z - e.z) * 8 });
+              } else if (D.ute) {
+                damageBarricade(tr, 220); e.chewCd = 1.2; e.stunT = Math.max(e.stunT, 2.0);
+                ev('synergy', { text: 'STOPPED!', color: '#ffd21f', x: e.x, y: e.y + 2.0, z: e.z });
               } else if (e.stuckT > 0.35 || e.type === 'mower' || e.type === 'boss') {
                 const cdmg = e.type === 'boss' ? 95 : e.type === 'mower' ? 55 : e.type === 'possum' ? 22 : 10;
                 damageBarricade(tr, cdmg); e.chewCd = 0.9;

@@ -2,7 +2,7 @@
 import { TRAPS, ENEMIES, WEAPONS, PLAYER, WAVES_PER_LEVEL, CHIPS, FEVER, WORKBENCH_PERKS, BOONS, OUTFITS, ACHIEVEMENTS } from './contracts.js';
 import { dateKey, outfitUnlocked, wavesSurvived } from './meta.js';
 
-const ICON = { gull: '🐦', magpie: '🐦‍⬛', shaman: '🪶', possum: '🐾', raider: '🐏', mower: '🚜', pukeko: '🦆', hedgehog: '🦔', kea: '🦜', weta: '🪲', wetaling: '🐛', boss: '👷' };
+const ICON = { gull: '🐦', magpie: '🐦‍⬛', shaman: '🪶', possum: '🐾', raider: '🐏', mower: '🚜', pukeko: '🦆', hedgehog: '🦔', kea: '🦜', weta: '🪲', wetaling: '🐛', boss: '👷', ute: '🛻', collie: '🐕' };
 
 function drawTrapIcon(id, color) {
   const c = document.createElement('canvas');

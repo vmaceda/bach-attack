@@ -986,6 +986,93 @@ export function makeWeta(withPack = true) {
   return root;
 }
 
+// ---- Backcountry Red Ute (1982-style red farm ute, badge-free, with Good Keen Bushie driver)
+export function makeUteBoss() {
+  const root = new Group(), body = pivot(root, 0, 0, 0);
+  const red = M('#c62828', { roughness: 0.45 }), darkRed = M('#8e1b1b', { roughness: 0.55 });
+  const steel = M('#2b2f36', { metalness: 0.7, roughness: 0.35 }), chrome = M('#cfd6dc', { metalness: 0.88, roughness: 0.22 });
+  const glass = M('#8ec8e8', { roughness: 0.15, metalness: 0.25 }), tyre = M('#181a1c', { roughness: 0.85 });
+  const glow = M('#fff4b8', { emissive: '#ffdf78', emissiveIntensity: 1.8 });
+  const skin = M('#c98a62'), hat = M('#4a3822', { roughness: 0.9 });
+  // chassis, bonnet, cab & tray (facing -Z)
+  part(body, G('utChassis', () => new BoxGeometry(1.62, 0.34, 3.25)), steel, 0, 0.44, 0);
+  part(body, G('utHood', () => new BoxGeometry(1.58, 0.46, 1.08)), red, 0, 0.78, -1.04);
+  part(body, G('utGrille', () => new BoxGeometry(1.36, 0.30, 0.08)), steel, 0, 0.74, -1.60);
+  part(body, G('utBullbar', () => new BoxGeometry(1.66, 0.14, 0.14)), chrome, 0, 0.56, -1.68);
+  for (const s of [-1, 1]) {
+    part(body, G('utBarPost', () => new CylinderGeometry(0.035, 0.035, 0.44, 8)), chrome, s * 0.42, 0.72, -1.68);
+    part(body, G('utHeadlight', () => new CylinderGeometry(0.11, 0.11, 0.06, 10)), glow, s * 0.54, 0.78, -1.61, { rx: Math.PI / 2 });
+  }
+  part(body, G('utCab', () => new BoxGeometry(1.54, 0.68, 1.05)), red, 0, 1.24, -0.14);
+  part(body, G('utWind', () => new BoxGeometry(1.38, 0.48, 0.06)), glass, 0, 1.28, -0.66, { rx: -0.18 });
+  part(body, G('utTray', () => new BoxGeometry(1.64, 0.42, 1.32)), darkRed, 0, 0.82, 1.04);
+  part(body, G('utRollbar', () => new CylinderGeometry(0.04, 0.04, 0.7, 8)), steel, -0.7, 1.35, 0.48);
+  part(body, G('utRollbar', () => new CylinderGeometry(0.04, 0.04, 0.7, 8)), steel, 0.7, 1.35, 0.48);
+  part(body, G('utRollTop', () => new CylinderGeometry(0.04, 0.04, 1.44, 8)), steel, 0, 1.68, 0.48, { rz: Math.PI / 2 });
+  // driver silhouette in cab (bushman in felt bush hat)
+  part(body, G('utDrvHead', () => new SphereGeometry(0.16, 10, 8)), skin, -0.32, 1.26, -0.22);
+  part(body, G('utDrvHat', () => new CylinderGeometry(0.14, 0.16, 0.12, 10)), hat, -0.32, 1.40, -0.22);
+  part(body, G('utDrvBrim', () => new CylinderGeometry(0.28, 0.28, 0.025, 12)), hat, -0.32, 1.35, -0.22);
+  // spare tyre on tray
+  part(body, G('utSpare', () => new CylinderGeometry(0.32, 0.32, 0.22, 12)), tyre, 0, 1.08, 1.25, { rx: 0.4 });
+  const wheels = [];
+  for (const s of [-1, 1]) {
+    for (const z of [-1.02, 1.02]) {
+      const w = pivot(body, s * 0.82, 0.34, z);
+      part(w, G('utTyre', () => new CylinderGeometry(0.34, 0.34, 0.24, 12)), tyre, 0, 0, 0, { rz: Math.PI / 2 });
+      part(w, G('utRim', () => new CylinderGeometry(0.18, 0.18, 0.26, 8)), chrome, 0, 0, 0, { rz: Math.PI / 2 });
+      wheels.push(w);
+    }
+  }
+  root.userData.parts = { body, wheels };
+  return root;
+}
+
+// ---- Sheepdog Pip (black-and-white border collie)
+export function makeCollie() {
+  const root = new Group(), body = pivot(root, 0, 0, 0);
+  const black = M('#1b1d22', { roughness: 0.85 }), white = M('#f4f6f8', { roughness: 0.8 }), nose = M('#111');
+  part(body, G('dgTorso', () => new CapsuleGeometry(0.18, 0.42, 6, 10)), black, 0, 0.42, 0.05, { rx: Math.PI / 2 });
+  part(body, G('dgChest', () => new SphereGeometry(0.19, 10, 8)), white, 0, 0.44, -0.18, { sy: 1.05, sz: 0.9 });
+  const head = pivot(body, 0, 0.60, -0.28);
+  part(head, G('dgSkull', () => new SphereGeometry(0.16, 10, 8)), black, 0, 0, 0);
+  part(head, G('dgMuzzle', () => new CylinderGeometry(0.06, 0.09, 0.18, 8)), white, 0, -0.04, -0.15, { rx: Math.PI / 2 });
+  part(head, G('dgNose', () => new SphereGeometry(0.032, 6, 6)), nose, 0, -0.02, -0.24);
+  for (const s of [-1, 1]) {
+    part(head, G('dgEar', () => new ConeGeometry(0.06, 0.14, 5)), black, s * 0.11, 0.12, 0.02, { rz: -s * 0.45, rx: 0.25 });
+  }
+  const tail = pivot(body, 0, 0.46, 0.34);
+  part(tail, G('dgTail', () => new CylinderGeometry(0.04, 0.025, 0.36, 8)), black, 0, 0.08, 0.14, { rx: 0.95 });
+  part(tail, G('dgTailTip', () => new SphereGeometry(0.035, 6, 6)), white, 0, 0.18, 0.28);
+  const legs = [];
+  for (const s of [-1, 1]) {
+    for (const z of [-0.16, 0.22]) {
+      const l = pivot(body, s * 0.12, 0.34, z);
+      part(l, G('dgLeg', () => new CylinderGeometry(0.045, 0.035, 0.32, 8)), white, 0, -0.16, 0);
+      legs.push(l);
+    }
+  }
+  const eyes = []; googly(head, 0.075, 0.04, -0.12, 0.042, eyes);
+  root.userData.parts = { body, head, tail, legs, eyes };
+  return root;
+}
+
+// ---- The Good Keen Bushie (climbs out of the wrecked red ute to say "Bugger.")
+export function makeBushie() {
+  const root = new Group();
+  const skin = M('#c98a62'), flannel = M('#3e6b3a', { roughness: 0.9 }), jeans = M('#2a3b52', { roughness: 0.88 }), hat = M('#4a3822', { roughness: 0.92 }), boot = M('#221a14');
+  for (const s of [-1, 1]) {
+    part(root, G('buLeg', () => new CylinderGeometry(0.09, 0.08, 0.72, 10)), jeans, s * 0.13, 0.40, 0);
+    part(root, G('buBoot', () => new BoxGeometry(0.16, 0.12, 0.24)), boot, s * 0.13, 0.06, -0.02);
+  }
+  part(root, G('buTorso', () => new CylinderGeometry(0.24, 0.22, 0.62, 12)), flannel, 0, 1.02, 0);
+  for (const s of [-1, 1]) part(root, G('buArm', () => new CylinderGeometry(0.065, 0.055, 0.54, 8)), flannel, s * 0.30, 1.00, 0, { rz: s * 0.18 });
+  part(root, G('buHead', () => new SphereGeometry(0.18, 12, 10)), skin, 0, 1.48, 0);
+  part(root, G('buHat', () => new CylinderGeometry(0.15, 0.17, 0.13, 12)), hat, 0, 1.65, 0);
+  part(root, G('buBrim', () => new CylinderGeometry(0.32, 0.32, 0.03, 14)), hat, 0, 1.59, 0);
+  return root;
+}
+
 export const ENEMY_MODEL = {
   gull: () => { const r = makeGull(); addLootBeer(r.userData.parts.body, r.userData.parts, 1.25); return trimShadows(bakeEnemyModel(r, 'gull')); },
   magpie: () => { const r = makeMagpie(); addLootBeer(r.userData.parts.body, r.userData.parts, 1.15); return trimShadows(bakeEnemyModel(r, 'magpie')); },
@@ -999,6 +1086,8 @@ export const ENEMY_MODEL = {
   weta: () => { const r = makeWeta(); addLootBeer(r.userData.parts.body, r.userData.parts, 1.2); return trimShadows(bakeEnemyModel(r, 'weta')); },
   wetaling: () => { const r = makeWeta(false); r.scale.setScalar(0.45); addLootBeer(r.userData.parts.body, r.userData.parts, 0.9); return trimShadows(bakeEnemyModel(r, 'wetaling')); },
   boss: () => { const r = makeBoss(); addLootBeer(r.userData.parts.body, r.userData.parts, 2.3); return trimShadows(bakeEnemyModel(r, 'boss')); },
+  ute: () => { const r = makeUteBoss(); addLootBeer(r.userData.parts.body, r.userData.parts, 1.9); return trimShadows(bakeEnemyModel(r, 'ute')); },
+  collie: () => { const r = makeCollie(); addLootBeer(r.userData.parts.body, r.userData.parts, 1.0); return trimShadows(bakeEnemyModel(r, 'collie')); },
 };
 
 // health bar (billboarded by the view)
