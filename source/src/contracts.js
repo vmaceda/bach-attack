@@ -137,7 +137,7 @@ export const ENEMIES = {
     flyer: true, flyY: 2.9, shieldR: 5.0, support: true, freezeDur: 1.5, sacrificeR: 1.65 },
   possum: { name: 'Pine-Cone Possum', hp: 75, speed: 5.6, radius: 0.5, height: 1.0, mass: 1.2, drain: 2, bounty: 28,
     range: 15, keep: 6, every: 2.1, coneDmg: 6, disable: 4 },
-  raider: { name: 'Dairy Ram Raider', hp: 115, speed: 9.4, radius: 0.9, height: 1.45, mass: 2.2, drain: 3, bounty: 55,
+  raider: { name: 'Dairy Ram Raider', hp: 115, speed: 9.4, radius: 0.76, height: 1.45, mass: 2.2, drain: 3, bounty: 55,
     aggroRange: 26, blastDmg: 22, blastR: 4.5, blastKnock: 14 },
   mower: { name: 'Feral Ride-On Mower', hp: 340, speed: 2.7, radius: 1.0, height: 1.35, mass: 4.5, drain: 5, bounty: 65,
     chewChance: 0.5, chewTime: 0.85, chewCd: 4.0 },
@@ -250,12 +250,12 @@ export const ACHIEVEMENTS = [
 export function waveFor(d, rnd, bossWave) {
   if (d < WAVES.length) return WAVES[d];
   const isBossWave = bossWave !== undefined ? bossWave : (d % WAVES_PER_LEVEL === WAVES_PER_LEVEL - 1);
-  const isMidUte = bossWave === undefined && (d % WAVES_PER_LEVEL === 4);
+  const isMidUte = !isBossWave && (d % 3 === 0 || d % WAVES_PER_LEVEL === 4);
   const budget = 46 + d * 14, groups = [], names = ['Pest Control Failure', 'Bring A Plate', 'Long Lunch Riot', 'Boxing Day Sales', 'Smoko Stampede', 'Feral Fortnight', 'Just One More Wave', 'The Neighbours Called'];
   let left = budget, t = 0;
   if (isBossWave) {
     const bossCount = d < 10 ? 1 : 1 + Math.floor(rnd() * 5);
-    const useUte = d >= 10 && Math.floor(d / WAVES_PER_LEVEL) % 2 === 1;
+    const useUte = d >= 8 && (Math.floor(d / WAVES_PER_LEVEL) % 2 === 1 || rnd() < 0.45);
     groups.push([useUte ? 'ute' : 'boss', useUte ? Math.min(2, bossCount) : bossCount, 3.5, 'A', 6]);
   } else if (isMidUte) {
     groups.push(['ute', 1, 1, 'A', 7]);

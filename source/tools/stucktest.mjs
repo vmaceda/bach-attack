@@ -1,7 +1,7 @@
 // node tools/stucktest.mjs — verifies player and enemies never get stuck on walls, roofs, or outside arena bounds.
 import { createSim, blankCmd } from '../src/sim/index.js';
 import { solidAt } from '../src/sim/world.js';
-import { PLAYER, ENEMIES, TRAPS } from '../src/contracts.js';
+import { PLAYER, ENEMIES, TRAPS, waveFor, waveDifficulty } from '../src/contracts.js';
 
 const fail = (msg) => { console.error('STUCK TEST FAILED:', msg); process.exit(1); };
 
@@ -160,6 +160,40 @@ for (const cfg of [{ seed: 4207, classic: true }, { seed: 4207, classic: false }
     fail(`Ghost Chips boss damage mismatch: before=${bossBefore}, after=${boss.hp}`);
   }
   if (!sawDodge) fail('Flying enemies (magpies) never dodged a Ghost Chip');
+}
+
+// 6. Level 2+ Red Ute frequency & Dairy Ram Raider unstick regression test
+{
+  let uteWaves = 0;
+  for (let w = 0; w < 10; w++) {
+    const d = waveDifficulty(2, w);
+    const def = waveFor(d, () => 0.4, w === 9);
+    if (def.groups.some((g) => g[0] === 'ute')) uteWaves++;
+  }
+  if (uteWaves < 3) fail(`Expected >=3 Red Ute waves on Level 2, got ${uteWaves}`);
+
+  for (const seed of [4207, 1337, 9001]) {
+    const sim = createSim({ seed, gen: true });
+    const S = sim.state, A = S.layout.arena;
+    S.phase = 'wave';
+    S.spawnQ = [{ t: 0, type: 'raider', door: 0 }, { t: 0.2, type: 'raider', door: 1 }];
+    sim.step(1 / 60, blankCmd());
+    sim.step(0.25, blankCmd());
+    const raiders = S.enemies.filter((e) => e.type === 'raider');
+    if (raiders.length < 2) fail('raiders did not spawn');
+    let maxStuck = 0;
+    for (let i = 0; i < 60 * 14; i++) {
+      sim.step(1 / 60, blankCmd());
+      for (const r of raiders) {
+        if (!r.dead) {
+          checkBounds('raider', r.x, r.z, ENEMIES.raider.radius, A);
+          if (r.stuckT > maxStuck) maxStuck = r.stuckT;
+        }
+      }
+      if (raiders.every((r) => r.dead || r.stealing > 0)) break;
+    }
+    if (maxStuck > 2.6) fail(`raider stuckT reached ${maxStuck.toFixed(2)}s on seed ${seed}`);
+  }
 }
 
 console.log('stucktest: ALL CHECKS PASSED');

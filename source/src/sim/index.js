@@ -145,6 +145,16 @@ export function createSim({ seed = 4207, classic = false, gen = false, perks = n
   // ------------------------------------------------------------------ queries
   const tmpHit = {};
   // world + enemies along a ray. returns {t, x,y,z, enemy|null, box|null}
+  const _losO = { x: 0, y: 0, z: 0 }, _losD = { x: 0, y: 0, z: 0 }, _losHit = {};
+  function hasClearLine(ax, ay, az, bx, bz) {
+    const dx = bx - ax, dz = bz - az, l = Math.hypot(dx, dz);
+    if (l < 0.1) return true;
+    _losO.x = ax; _losO.y = ay + 0.7; _losO.z = az;
+    _losD.x = dx / l; _losD.y = 0; _losD.z = dz / l;
+    const h = raycast(_losO, _losD, l, 0, _losHit, 'rail');
+    return !h || !!(h.box && h.box.trapId);
+  }
+
   function raycastAll(o, d, tMax = 150) {
     const w = raycast(o, d, tMax, 0, tmpHit, 'rail'); // shots + aim pass between the porch balusters
     let best = w ? w.t : tMax, en = null;
@@ -1340,24 +1350,28 @@ export function createSim({ seed = 4207, classic = false, gen = false, perks = n
           }
         }
       }
-      // ---- Dairy Ram Raider: smashes barricades in its path OR locks onto Bazza
+      // ---- Dairy Ram Raider: smashes barricades in its path OR locks onto Bazza (only with clear line of sight)
       let targetBarricade = null;
       if (e.type === 'raider') {
-        let bd = 12;
-        for (const tr of S.traps) {
-          if (tr.type !== 'barricade') continue;
-          const dd = Math.hypot(tr.x - e.x, tr.z - e.z);
-          if (dd < bd && Math.abs(tr.y - e.y) < 2) { bd = dd; targetBarricade = tr; }
-        }
-        if (targetBarricade) {
-          if (!e.lockedOn) { e.lockedOn = true; ev('raiderShout', { id: e.id, x: e.x, y: e.y, z: e.z }); }
-          tx = targetBarricade.x; tz = targetBarricade.z;
-        } else if (!P.dead && (e.raiderIgnoreT || 0) <= 0 && Math.hypot(P.x - e.x, P.z - e.z) < D.aggroRange && Math.abs(P.y - e.y) < 5) {
-          if (!e.lockedOn) { e.lockedOn = true; ev('raiderShout', { id: e.id, x: e.x, y: e.y, z: e.z }); }
-          if (e.stuckT > 1.2) { e.raiderIgnoreT = 4.0; e.lockedOn = false; }
-          else { tx = P.x; tz = P.z; }
+        e.raiderIgnoreT = Math.max(0, (e.raiderIgnoreT || 0) - h);
+        if (e.stuckT > 0.7 && e.lockedOn) { e.raiderIgnoreT = 4.5; e.lockedOn = false; }
+        if (e.raiderIgnoreT <= 0) {
+          let bd = 12;
+          for (const tr of S.traps) {
+            if (tr.type !== 'barricade') continue;
+            const dd = Math.hypot(tr.x - e.x, tr.z - e.z);
+            if (dd < bd && Math.abs(tr.y - e.y) < 2 && hasClearLine(e.x, e.y, e.z, tr.x, tr.z)) { bd = dd; targetBarricade = tr; }
+          }
+          if (targetBarricade) {
+            if (!e.lockedOn) { e.lockedOn = true; ev('raiderShout', { id: e.id, x: e.x, y: e.y, z: e.z }); }
+            tx = targetBarricade.x; tz = targetBarricade.z;
+          } else if (!P.dead && Math.hypot(P.x - e.x, P.z - e.z) < D.aggroRange && Math.abs(P.y - e.y) < 5 && hasClearLine(e.x, e.y, e.z, P.x, P.z)) {
+            if (!e.lockedOn) { e.lockedOn = true; ev('raiderShout', { id: e.id, x: e.x, y: e.y, z: e.z }); }
+            tx = P.x; tz = P.z;
+          } else {
+            e.lockedOn = false;
+          }
         } else {
-          e.raiderIgnoreT = Math.max(0, (e.raiderIgnoreT || 0) - h);
           e.lockedOn = false;
         }
       }
@@ -1571,7 +1585,7 @@ export function createSim({ seed = 4207, classic = false, gen = false, perks = n
         wx = ux * speed; wz = uz * speed;
       }
       let trac = e.onGround ? (e.onWet ? 0.45 : 9) : (D.flyer ? 5.5 : 0.3);
-      if (e.type === 'raider' && e.onGround) trac = e.onWet ? 0.28 : 3.2; // terrible steering, slides wildly on wet decking
+      if (e.type === 'raider' && e.onGround) trac = e.onWet ? 0.28 : (e.stuckT > 0.35 ? 8.5 : 3.2); // terrible steering unless unsticking
       else if (D.mass > 3 && e.onGround) trac = e.onWet ? 0.9 : 6;
       const k = Math.min(1, trac * h);
       e.vx += (wx - e.vx) * k; e.vz += (wz - e.vz) * k;
