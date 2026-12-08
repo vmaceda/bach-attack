@@ -1424,7 +1424,7 @@ export function createView({ scene, camera, fx, audio, hud, onFridgeSteal }) {
         case 'waveClear': audio.play('clear'); hud.banner('WAVE CLEARED — CHUR!', `+${e.bonus} shrapnel · build up, then press G`, '#4dff7a'); break;
         case 'playerHurt': hud.hurt(); audio.play('hurt', null, 0.1); if (Math.random() < 0.5) bazzaSay(BAZZA_HURT); cam.shake = Math.max(cam.shake, 0.08); break;
         case 'playerDead': {
-          hud.toast('Do you still have that Chip Bro? Respawning…', 'deny');
+          hud.toast('Do you still have that Ghost Chip Bro Respawning…', 'deny');
           ghostActive = true; ghostT = 0; ghostBaseY = Math.max(-0.5, S.player.y + 0.35); ghostYaw = S.player.yaw;
           bazzaGhost.position.set(S.player.x, ghostBaseY, S.player.z);
           bazzaGhost.rotation.y = ghostYaw;
@@ -1661,7 +1661,7 @@ export function createView({ scene, camera, fx, audio, hud, onFridgeSteal }) {
             if (ghostSpeechCd <= 0) {
               ghostSpeechCd = 0.35;
               const sx = e.x, sz = e.z;
-              hud.speech('Do you still have any of those ghost chips?', () => ({ x: sx, y: sy + 1.5, z: sz }), 'pest', 2.4);
+              hud.speech("You know I can't grab your ghost chips!", () => ({ x: sx, y: sy + 1.5, z: sz }), 'pest', 2.4);
             }
             if (floaters-- > 0) hud.floater('GHOST CHIPPED!', 'crit', e.x, e.y + 0.6, e.z);
           } else {
