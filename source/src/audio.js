@@ -133,15 +133,15 @@ export function createAudio() {
       g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.3, t + 0.08); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.15);
       o.connect(lp); o2.connect(lp); lp.connect(g); g.connect(master); [o, o2, lfo].forEach((x) => { x.start(t); x.stop(t + 1.2); });
     },
-    chipsReady() { const t = now(); [784, 988, 1175, 1568].forEach((f, i) => tone('square', f, f, 0.12, 0.09, t + i * 0.08)); noise(0.6, 0.12, 'highpass', 3000, 6000, 0.5, t + 0.3); },
+    chipsReady() { const t = now(); [784, 988, 1175, 1568].forEach((f, i) => tone('sine', f, f * 1.04, 0.16, 0.09, t + i * 0.08)); noise(0.6, 0.1, 'highpass', 3200, 6200, 0.5, t + 0.3); },
     fever() { const t = now(); [523, 659, 784, 1046, 1318].forEach((f, i) => tone('sawtooth', f, f * 1.02, 0.16, 0.12, t + i * 0.055)); tone('sine', 130, 65, 0.4, 0.35, t); },
     bounce() { tone('sine', 180, 620, 0.22, 0.28); tone('triangle', 260, 740, 0.16, 0.18); },
     popHiss() { tone('sine', 340, 90, 0.08, 0.22); noise(0.35, 0.3, 'highpass', 2200, 5000, 0.6); },
-    chipsCall() { // a rising whoosh + drumroll-into-cymbal for the wind-up
+    chipsCall() { // eerie ghostly shimmer + rising whoosh into a spooky chord
       const t = now();
-      noise(1.3, 0.35, 'bandpass', 300, 4000, 1.5, t);
-      for (let i = 0; i < 14; i++) tone('triangle', 110, 90, 0.06, 0.12 + i * 0.012, t + i * 0.08);
-      noise(1.6, 0.45, 'highpass', 5000, 8000, 0.6, t + 1.15); tone('sine', 55, 40, 1.2, 0.5, t + 1.15);
+      noise(1.3, 0.32, 'bandpass', 400, 4200, 1.5, t);
+      for (let i = 0; i < 14; i++) tone('sine', 420 + i * 35, 380 + i * 35, 0.1, 0.07 + i * 0.008, t + i * 0.08);
+      noise(1.5, 0.38, 'highpass', 4800, 8000, 0.6, t + 1.15); tone('sine', 740, 520, 1.1, 0.22, t + 1.15); tone('sine', 55, 40, 1.2, 0.45, t + 1.15);
     },
     bugger() { // laconic Kiwi bushman "Bugger." — original speechSynthesis en-NZ or deep Web Audio formant fallback
       if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
@@ -166,7 +166,7 @@ export function createAudio() {
       g.gain.exponentialRampToValueAtTime(0.0001, t + 0.56);
       o.connect(f1); o.connect(f2); f1.connect(g); f2.connect(g); g.connect(master); o.start(t); o.stop(t + 0.58);
     },
-    chipThunk() { tone('sine', 380 + Math.random() * 200, 140, 0.09, 0.22); noise(0.06, 0.25, 'bandpass', 1800, 900, 2); },
+    chipThunk() { tone('sine', 620 + Math.random() * 240, 290, 0.16, 0.16); noise(0.06, 0.18, 'highpass', 2200, 1200, 2); },
     poosplat() { noise(0.25, 0.7, 'lowpass', 1800, 300, 1); tone('sine', 300, 80, 0.15, 0.3); },
     laugh() { // hilarious "HA-HA-HA-HA-HA!" cackle when a pest steals a beer
       const t = now();

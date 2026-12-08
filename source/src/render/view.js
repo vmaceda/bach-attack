@@ -82,6 +82,42 @@ export function createView({ scene, camera, fx, audio, hud, onFridgeSteal }) {
   scene.add(bazzaGhost);
   let ghostActive = false, ghostT = 0, ghostBaseY = 0, ghostYaw = 0;
 
+  // ---- Pooled enemy ghost souls (evaporate slowly when hit by Ghost Chips)
+  const MAX_ENEMY_GHOSTS = 24;
+  const egBodyGeo = new CylinderGeometry(0.24, 0.40, 0.9, 10);
+  const egTailGeo = new ConeGeometry(0.39, 0.48, 10);
+  const egHeadGeo = new SphereGeometry(0.25, 10, 8);
+  const egEyeGeo = new SphereGeometry(0.04, 6, 6);
+  const enemyGhostPool = [];
+  for (let i = 0; i < MAX_ENEMY_GHOSTS; i++) {
+    const mat = new MeshStandardMaterial({
+      color: '#9cf6ff', emissive: '#3fd0ff', emissiveIntensity: 0.85, roughness: 0.25,
+      transparent: true, opacity: 0.82, depthWrite: false,
+    });
+    const eyeMat = new MeshBasicMaterial({ color: '#0a2230', transparent: true, opacity: 0.9, depthWrite: false });
+    const g = new Group();
+    const b = new Mesh(egBodyGeo, mat); b.position.y = 0.72;
+    const tl = new Mesh(egTailGeo, mat); tl.position.y = 0.08; tl.rotation.x = Math.PI;
+    const hd = new Mesh(egHeadGeo, mat); hd.position.y = 1.28;
+    const eL = new Mesh(egEyeGeo, eyeMat); eL.position.set(-0.09, 1.3, -0.22);
+    const eR = new Mesh(egEyeGeo, eyeMat); eR.position.set(0.09, 1.3, -0.22);
+    g.add(b, tl, hd, eL, eR);
+    g.visible = false;
+    scene.add(g);
+    enemyGhostPool.push({ g, mat, eyeMat, active: false, life: 0, dur: 2.6, baseY: 0, baseScale: 1, phase: i * 1.3 });
+  }
+  let egCursor = 0, ghostSpeechCd = 0;
+  function spawnEnemyGhost(x, y, z, scale = 1) {
+    const slot = enemyGhostPool[egCursor];
+    egCursor = (egCursor + 1) % MAX_ENEMY_GHOSTS;
+    slot.active = true; slot.life = 0; slot.baseY = y; slot.baseScale = scale;
+    slot.g.position.set(x, y, z);
+    slot.g.rotation.y = Math.random() * Math.PI * 2;
+    slot.g.scale.setScalar(scale);
+    slot.mat.opacity = 0.82; slot.eyeMat.opacity = 0.9;
+    slot.g.visible = true;
+  }
+
   // ---- Backcountry Red Ute wreck + Good Keen Bushie for the "Bugger." punchline
   const uteWreck = makeUteBoss();
   uteWreck.visible = false;
@@ -217,10 +253,17 @@ export function createView({ scene, camera, fx, audio, hud, onFridgeSteal }) {
     a.needsUpdate = true; l.userData.life = 0.16; l.visible = true;
   }
 
-  // ---- RAIN OF CHIPS: instanced golden fries tumbling out of the sky
+  // ---- GHOST CHIPS: instanced transparent spectral blue fries tumbling out of the sky
   const MAXCHIPS = 700;
-  const chipMesh = new InstancedMesh(new BoxGeometry(0.16, 0.16, 0.95), new MeshStandardMaterial({ color: '#f7c948', roughness: 0.5, emissive: '#7a5000', emissiveIntensity: 0.9 }), MAXCHIPS);
-  chipMesh.frustumCulled = false; chipMesh.castShadow = true; chipMesh.count = 0; scene.add(chipMesh);
+  const chipMesh = new InstancedMesh(
+    new BoxGeometry(0.16, 0.16, 0.95),
+    new MeshStandardMaterial({
+      color: '#7ce8ff', emissive: '#2cb8ff', emissiveIntensity: 1.1,
+      roughness: 0.2, transparent: true, opacity: 0.62, depthWrite: false,
+    }),
+    MAXCHIPS,
+  );
+  chipMesh.frustumCulled = false; chipMesh.castShadow = false; chipMesh.renderOrder = 8; chipMesh.count = 0; scene.add(chipMesh);
   const _m = new Matrix4(), _q = new Quaternion(), _e = new Euler(), _p = new Vector3(), _s = new Vector3(1, 1, 1);
 
   // ---- Gravy puddle, Sticky El in Pea Syrup & ember hazard disc pool
@@ -1517,8 +1560,8 @@ export function createView({ scene, camera, fx, audio, hud, onFridgeSteal }) {
           break;
         case 'chipsReady':
           audio.play('chipsReady');
-          hud.banner('RAIN OF CHIPS READY!', 'Press F (or click the chip box) to call it in', '#ffd21f');
-          bazzaSay('CHIPS ARE READY, BRO!', true);
+          hud.banner('GHOST CHIPS READY!', 'Press F (or click the Ghost Chips box) to call them in', '#6ef7ff');
+          bazzaSay('GHOST CHIPS ARE READY, BRO!', true);
           break;
         case 'feverStart':
           audio.play('fever'); cam.shake = 0.28; cam.kick += 6;
@@ -1602,20 +1645,36 @@ export function createView({ scene, camera, fx, audio, hud, onFridgeSteal }) {
           break;
         case 'chipsStart':
           audio.play('chipsCall'); cam.shake = 0.35; cam.kick += 10;
-          hud.speech('IT\'S RAININ\' CHIPS!!!', bazzaPos, 'bazza', 2.6);
+          hud.speech("YOU KNOW I CAN'T GRAB YOUR GHOST CHIPS!!", bazzaPos, 'bazza', 2.8);
           audio.play('blurt', 20);
-          for (const m of S.enemies) if (Math.random() < 0.5) pestSay(m, m.type === 'gull' ? ['...chips?', 'CHIPS?!', 'Is that... CHIPS?'][Math.floor(Math.random() * 3)] : m.type === 'possum' ? ['Uh oh', 'Not the chips!', 'Mum?'][Math.floor(Math.random() * 3)] : ['NO... NOT LIKE THIS', 'CARBS?!'][Math.floor(Math.random() * 2)]);
+          for (const m of S.enemies) if (Math.random() < 0.6) pestSay(m, ['SPOON!', 'SPACEHEAD!', 'Puzzle time...', 'Internalising a complicated situation!', "You know I can't grab your ghost chips!"][Math.floor(Math.random() * 5)]);
+          break;
+        case 'chipDodge':
+          audio.play('squawk', null, 0.08);
+          if (floaters-- > 0) hud.floater(['DODGED!', 'SWOOPED!', "CAN'T GRAB ME!"][Math.floor(Math.random() * 3)], 'yeet', e.x, e.y + 0.5, e.z);
+          if (hitFx-- > 0) fx.emit(e.x, e.y, e.z, 8, { color: ['#aaf8ff', '#ffffff'], speed: 3, up: 1.5, life: 0.35, size: 0.14, gravity: 2 });
           break;
         case 'chipHit': {
-          if (floaters-- > 0) hud.floater(e.etype === 'gull' ? 'WORTH IT!' : 'CHIPPED!', 'crit', e.x, e.y + 0.6, e.z);
-          if (hitFx-- > 0) fx.emit(e.x, e.y, e.z, 18, { color: ['#f7c948', '#ffe9a0', '#ffffff', '#e8302a'], speed: 6, up: 3, life: 0.7, size: 0.22, gravity: 9 });
+          if (e.ghost) {
+            const sy = Math.max(0, e.y - (e.height || 1));
+            spawnEnemyGhost(e.x, sy, e.z, Math.max(0.7, Math.min(1.55, (e.height || 1) * 0.85)));
+            if (ghostSpeechCd <= 0) {
+              ghostSpeechCd = 0.35;
+              const sx = e.x, sz = e.z;
+              hud.speech('Do you still have any of those ghost chips?', () => ({ x: sx, y: sy + 1.5, z: sz }), 'pest', 2.4);
+            }
+            if (floaters-- > 0) hud.floater('GHOST CHIPPED!', 'crit', e.x, e.y + 0.6, e.z);
+          } else {
+            if (floaters-- > 0) hud.floater('-20 GHOST CHIP!', 'crit', e.x, e.y + 0.6, e.z);
+          }
+          if (hitFx-- > 0) fx.emit(e.x, e.y, e.z, 18, { color: ['#88f4ff', '#3fd0ff', '#ffffff', '#c8f9ff'], speed: 6, up: 3, life: 0.7, size: 0.22, gravity: 9 });
           audio.play('chipThunk', null, 0.03);
           break;
         }
-        case 'chipLand': if (hitFx-- > 0) fx.emit(e.x, e.y + 0.05, e.z, 3, { color: ['#f7c948', '#ffe9a0'], speed: 1.5, up: 1, life: 0.3, size: 0.1, gravity: 8 }); break;
+        case 'chipLand': if (hitFx-- > 0) fx.emit(e.x, e.y + 0.05, e.z, 3, { color: ['#88f4ff', '#c8f9ff'], speed: 1.5, up: 1, life: 0.3, size: 0.1, gravity: 8 }); break;
         case 'chipsEnd':
           audio.play('win');
-          hud.callout(e.kills >= 20 ? 'CHIP-NADO!' : e.kills >= 8 ? 'SWEET AS!' : 'CHUR!', `Rain of Chips: ${e.kills} pests sorted`);
+          hud.callout(e.kills >= 20 ? 'SPOON!!' : e.kills >= 8 ? 'SPACEHEAD!' : 'GHOSTED!', `Ghost Chips: ${e.kills} pests evaporated`);
           break;
         case 'jump': audio.play('jump'); if (Math.random() < 0.35) bazzaSay(BAZZA_JUMP); break;
         case 'splat': hud.splat(); audio.play('poosplat'); bazzaSay(['Aw, MATE!', 'Right in the mullet!', 'Not again!', 'Is that... yep.'], true); break;
@@ -1763,9 +1822,33 @@ export function createView({ scene, camera, fx, audio, hud, onFridgeSteal }) {
       const c = C[i];
       _p.set(c.x, c.y, c.z); _q.setFromEuler(_e.set(c.spin, c.spin * 0.7, c.spin * 0.3)); _m.compose(_p, _q, _s);
       chipMesh.setMatrixAt(i, _m);
-      if (i % 6 === 0 && Math.random() < 0.5) fx.emit(c.x, c.y + 0.4, c.z, 1, { color: ['#fff3b0', '#ffd21f'], speed: 0.2, life: 0.35, size: 0.18, gravity: 0, alpha: 0.8 });
+      if (i % 6 === 0 && Math.random() < 0.5) fx.emit(c.x, c.y + 0.4, c.z, 1, { color: ['#aaf8ff', '#3fd0ff'], speed: 0.2, life: 0.35, size: 0.18, gravity: 0, alpha: 0.8 });
     }
     chipMesh.count = n; chipMesh.instanceMatrix.needsUpdate = true;
+    if (ghostSpeechCd > 0) ghostSpeechCd -= dt;
+    for (let i = 0; i < MAX_ENEMY_GHOSTS; i++) {
+      const eg = enemyGhostPool[i];
+      if (!eg.active) continue;
+      eg.life += dt;
+      const p = Math.min(1, eg.life / eg.dur);
+      const fade = Math.max(0, 1 - p * p);
+      eg.g.position.y = eg.baseY + p * 3.1 + Math.sin(t * 3.6 + eg.phase) * 0.1;
+      eg.g.rotation.y += dt * 1.4;
+      const xz = eg.baseScale * (1 - p * 0.34), y = eg.baseScale * (1 + p * 0.48);
+      eg.g.scale.set(xz, y, xz);
+      eg.mat.opacity = 0.82 * fade;
+      eg.eyeMat.opacity = 0.9 * fade;
+      if (Math.random() < 0.32) {
+        fx.emit(
+          eg.g.position.x + (Math.random() - 0.5) * 0.5,
+          eg.g.position.y + 0.4 + Math.random() * 0.8,
+          eg.g.position.z + (Math.random() - 0.5) * 0.5,
+          1,
+          { color: ['#aaf8ff', '#ffffff', '#6ef7ff'], speed: 0.8, up: 1.4, life: 0.55, size: 0.15, gravity: -1.3 },
+        );
+      }
+      if (eg.life >= eg.dur) { eg.active = false; eg.g.visible = false; }
+    }
     if (S.rain.active && S.rain.t > 1.2) cam.shake = Math.max(cam.shake, 0.06);
     // background pest chatter: some random visible pest says something annoying every few seconds
     pestChat -= dt;

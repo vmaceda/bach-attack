@@ -311,7 +311,7 @@ export function createHUD(root) {
     const cf = Math.min(1, S.chipMeter / CHIPS.need), ready = cf >= 1 && !S.rain.active;
     setStyle('chipH', els.chipFill, 'height', (cf * 56).toFixed(1) + 'px');
     els.chipGauge.classList.toggle('ready', ready);
-    set('chipText', S.rain.active ? 'POURING!' : ready ? 'READY! PRESS' : `RAIN OF CHIPS ${Math.floor(cf * 100)}%`);
+    set('chipText', S.rain.active ? 'SPOOKY!' : ready ? 'READY! PRESS' : `GHOST CHIPS ${Math.floor(cf * 100)}%`);
     els.rainOverlay.classList.toggle('on', S.rain.active);
     const F = S.fever;
     if (F) {

@@ -1895,13 +1895,14 @@ export function createSim({ seed = 4207, classic = false, gen = false, perks = n
     }
   }
 
-  // ------------------------------------------------------------------ RAIN OF CHIPS
-  // Wind-up (Bazza calls it in, the sky goes gold), then hot chips pour from the sky: every pest gets a chip aimed at
-  // where it will be, plus a scatter of extras for the spectacle. Any chip that touches a pest eliminates it.
+  // ------------------------------------------------------------------ GHOST CHIPS
+  // Wind-up (Bazza calls it in, the sky turns spectral blue), then transparent blue ghost chips pour from the sky.
+  // Non-boss pests evaporate into ghost souls asking for ghost chips; flying pests have a 50% chance to swoop/dodge;
+  // multi-hit bosses take 20 damage per chip without ghost-soul evaporation.
   function startRain() {
     if (S.rain.active) return;
-    if (S.chipMeter < CHIPS.need) { ev('deny', { text: `Rain of Chips not ready — sort ${Math.ceil((CHIPS.need - S.chipMeter))} more pest points` }); return; }
-    if (!S.enemies.length) { ev('deny', { text: 'No pests to chip, bro — save it!' }); return; }
+    if (S.chipMeter < CHIPS.need) { ev('deny', { text: `Ghost Chips not ready — sort ${Math.ceil((CHIPS.need - S.chipMeter))} more pest points` }); return; }
+    if (!S.enemies.length) { ev('deny', { text: 'No pests to ghost-chip, bro — save it!' }); return; }
     S.chipMeter = 0;
     S.rain = { active: true, t: 0, kills: 0, scatter: 0 };
     for (const e of S.enemies) { e.chipT = 0; e.stunT = Math.max(e.stunT, CHIPS.windup + 0.4); e.awe = true; } // everyone stops and stares at the sky
@@ -1938,13 +1939,26 @@ export function createSim({ seed = 4207, classic = false, gen = false, perks = n
         if (e.dead) continue;
         const D = ENEMIES[e.type];
         if (Math.hypot(e.x - c.x, e.z - c.z) < D.radius + 0.45 && c.y > e.y - 0.3 && c.y < e.y + D.height + 0.6) {
+          if (D.flyer) {
+            c.dodged = c.dodged || new Set();
+            if (c.dodged.has(e.id)) continue;
+            c.dodged.add(e.id);
+            if (rng() < 0.5) {
+              const ang = rng() * Math.PI * 2;
+              e.vx += Math.cos(ang) * 7.5; e.vz += Math.sin(ang) * 7.5;
+              e.vy = Math.max(e.vy || 0, 2.2);
+              ev('chipDodge', { id: e.id, etype: e.type, x: e.x, y: e.y + D.height, z: e.z });
+              continue;
+            }
+          }
           c.dead = true;
-          ev('chipHit', { id: e.id, etype: e.type, x: e.x, y: e.y + D.height, z: e.z });
           if (D.boss) {
-            damage(e, 55, 'chips', { ky: 1 });
+            damage(e, 20, 'chips', { ky: 1 });
             if (e.dead) R.kills++;
+            ev('chipHit', { id: e.id, etype: e.type, x: e.x, y: e.y + D.height, z: e.z, boss: true });
           } else {
             R.kills++;
+            ev('chipHit', { id: e.id, etype: e.type, x: e.x, y: e.y + D.height, z: e.z, height: D.height, radius: D.radius, ghost: true });
             kill(e, 'chips');
           }
           break;

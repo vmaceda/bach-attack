@@ -138,21 +138,21 @@ button { font-family: inherit; }
 .chip-gauge { position: absolute; right: max(18px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); width: 112px; text-align: center; pointer-events: auto; cursor: pointer; }
 .chip-gauge .carton { position: relative; width: 84px; height: 104px; margin: 0 auto; }
 .chip-gauge .fries { position: absolute; left: 8px; right: 8px; bottom: 44px; height: 56px; overflow: hidden; }
-.chip-gauge .fries i { position: absolute; bottom: -4px; width: 9px; height: 52px; border-radius: 2px; background: linear-gradient(90deg, #f6c94a, #ffe9a0 45%, #e0a830); filter: grayscale(1) brightness(.55); transition: filter .3s; }
+.chip-gauge .fries i { position: absolute; bottom: -4px; width: 9px; height: 52px; border-radius: 2px; background: linear-gradient(90deg, rgba(110,247,255,.85), rgba(200,249,255,.92) 45%, rgba(63,208,255,.8)); filter: grayscale(1) brightness(.55); transition: filter .3s; }
 .chip-gauge .fries i:nth-child(1) { left: 2px; transform: rotate(-12deg); } .chip-gauge .fries i:nth-child(2) { left: 12px; height: 58px; transform: rotate(-5deg); }
 .chip-gauge .fries i:nth-child(3) { left: 22px; height: 62px; } .chip-gauge .fries i:nth-child(4) { left: 32px; height: 56px; transform: rotate(4deg); }
 .chip-gauge .fries i:nth-child(5) { left: 42px; height: 60px; transform: rotate(9deg); } .chip-gauge .fries i:nth-child(6) { left: 52px; transform: rotate(14deg); } .chip-gauge .fries i:nth-child(7) { left: 17px; height: 48px; transform: rotate(-20deg); }
-.chip-gauge .fill { position: absolute; left: 8px; right: 8px; bottom: 44px; height: 0; background: linear-gradient(0deg, rgba(255,200,40,.9), rgba(255,240,150,.15)); mix-blend-mode: screen; border-radius: 4px 4px 0 0; transition: height .25s; }
-.chip-gauge .box { position: absolute; left: 0; right: 0; bottom: 0; height: 52px; background: linear-gradient(180deg, #e8302a, #b81c18); clip-path: polygon(0 0, 100% 0, 88% 100%, 12% 100%); display: grid; place-content: center; font: 15px/1 var(--font-display); color: #fff3c0; letter-spacing: 1px; box-shadow: inset 0 -6px 0 rgba(0,0,0,.2); }
+.chip-gauge .fill { position: absolute; left: 8px; right: 8px; bottom: 44px; height: 0; background: linear-gradient(0deg, rgba(63,208,255,.9), rgba(200,249,255,.2)); mix-blend-mode: screen; border-radius: 4px 4px 0 0; transition: height .25s; }
+.chip-gauge .box { position: absolute; left: 0; right: 0; bottom: 0; height: 52px; background: linear-gradient(180deg, #1b7fa8, #0f4c6c); clip-path: polygon(0 0, 100% 0, 88% 100%, 12% 100%); display: grid; place-content: center; font: 15px/1 var(--font-display); color: #c8f9ff; letter-spacing: 1px; box-shadow: inset 0 -6px 0 rgba(0,0,0,.25); }
 .chip-gauge .chip-label { margin-top: 4px; font: 800 11px var(--font); letter-spacing: .5px; background: var(--panel); border: 1px solid var(--edge); border-radius: 6px; padding: 3px 6px; white-space: nowrap; }
 .chip-gauge .chip-label kbd { margin-left: 4px; }
 .chip-gauge.ready .fries i { filter: none; animation: fryjig .35s infinite alternate; }
-.chip-gauge.ready .carton { animation: carton 0.7s infinite; filter: drop-shadow(0 0 14px #ffd21f) drop-shadow(0 0 4px #fff); }
-.chip-gauge.ready .chip-label { background: #ffd21f; color: #1a1a1a; text-shadow: none; animation: pulse .5s infinite alternate; }
+.chip-gauge.ready .carton { animation: carton 0.7s infinite; filter: drop-shadow(0 0 14px #6ef7ff) drop-shadow(0 0 4px #fff); }
+.chip-gauge.ready .chip-label { background: #6ef7ff; color: #08202c; text-shadow: none; animation: pulse .5s infinite alternate; }
 @keyframes fryjig { to { transform: translateY(-3px) rotate(3deg); } }
 @keyframes carton { 0%, 100% { transform: scale(1) rotate(-2deg); } 50% { transform: scale(1.1) rotate(2deg); } }
-.rain-overlay { position: absolute; inset: 0; opacity: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 20%, rgba(255,214,90,.45), rgba(255,170,40,.15) 45%, rgba(120,60,0,.35)); transition: opacity .3s; }
-.rain-overlay .rain-title { position: absolute; top: 24%; width: 100%; text-align: center; font: clamp(48px, 9vw, 110px) var(--font-display); color: #ffe14a; letter-spacing: 3px; text-shadow: 0 6px 0 #b5452e, 0 0 40px #ffb000; transform: scale(.4) rotate(-6deg); opacity: 0; }
+.rain-overlay { position: absolute; inset: 0; opacity: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 20%, rgba(110,247,255,.42), rgba(63,208,255,.16) 45%, rgba(10,45,75,.38)); transition: opacity .3s; }
+.rain-overlay .rain-title { position: absolute; top: 24%; width: 100%; text-align: center; font: clamp(48px, 9vw, 110px) var(--font-display); color: #9ff8ff; letter-spacing: 3px; text-shadow: 0 6px 0 #135a7a, 0 0 40px #3fd0ff; transform: scale(.4) rotate(-6deg); opacity: 0; }
 .rain-overlay.on { opacity: 1; } .rain-overlay.on .rain-title { animation: raintitle 2.2s ease-out forwards; }
 @keyframes raintitle { 0% { opacity: 0; transform: scale(.3) rotate(-10deg); } 15% { opacity: 1; transform: scale(1.2) rotate(-3deg); } 25% { transform: scale(1) rotate(-2deg); } 80% { opacity: 1; } 100% { opacity: 0; transform: scale(1.05) translateY(-30px) rotate(-2deg); } }
 .commentary { position: absolute; top: 9%; left: 0; right: 0; text-align: center; font: clamp(36px, 6vw, 72px) var(--font-display); letter-spacing: 3px; color: #ff3a2a;

@@ -184,7 +184,7 @@ export const ECONOMY = { start: 1100, firstBuild: 45, levelBuild: 45, build: 25,
 export const WAVES_PER_LEVEL = 10;
 // difficulty step for a wave: ramps through each 10-wave level, and each new level starts 7 steps harder
 export const waveDifficulty = (level, wave) => (level - 1) * 7 + wave;
-// RAIN OF CHIPS super: kill points needed to charge it (chip kills don't count), and how long it pours
+// GHOST CHIPS super: kill points needed to charge it (chip kills don't count), and how long it pours
 export const CHIPS = { need: 40, points: { gull: 1, magpie: 2, shaman: 4, possum: 2, raider: 3, mower: 5, pukeko: 2, hedgehog: 3, kea: 3, weta: 4, wetaling: 1, boss: 10, ute: 8, collie: 2 }, windup: 1.2, duration: 4.5 };
 export const FEVER = {
   max: 100, duration: 8, maxExt: 4, extPerKill: 0.5, idleDelay: 4, decayPerSec: 8,
@@ -198,7 +198,7 @@ export const WORKBENCH_PERKS = [
   { id: 'trapCd', name: 'WD-40 Springs', desc: '-8% trap cooldown per rank', max: 3, costs: [1, 2, 3] },
   { id: 'fizzMax', name: '2-Litre Bottle', desc: '+20 max Fizz & +2/s regen per rank', max: 3, costs: [1, 2, 3] },
   { id: 'cheapCade', name: 'MitarTin Timber', desc: '-15 Pallet Barricade cost per rank', max: 3, costs: [1, 2, 3] },
-  { id: 'chipsLen', name: 'Extra Scoop', desc: '+1.0s Rain of Chips duration per rank', max: 3, costs: [1, 2, 3] },
+  { id: 'chipsLen', name: 'Extra Ghost Scoop', desc: '+1.0s Ghost Chips duration per rank', max: 3, costs: [1, 2, 3] },
 ];
 
 // ---------------------------------------------------------------- roguelite run boons (pick 1 of 3 every BOON_EVERY waves)
@@ -210,7 +210,7 @@ export const BOONS = [
   { id: 'fizzDmg', icon: '🥤', name: 'Extra Fizzy El in Pea', desc: '+20% Fizz, pie & can damage', max: 5 },
   { id: 'fizzRegen', icon: '♻️', name: 'Bottomless Bottle', desc: '+15 max Fizz & +30% Fizz regen', max: 4 },
   { id: 'discount', icon: '🏷️', name: 'Mates Rates', desc: '-10% trap & upgrade prices', max: 3 },
-  { id: 'chips', icon: '🍟', name: 'Chippie Loyalty Card', desc: 'Rain of Chips charges 25% faster', max: 3 },
+  { id: 'chips', icon: '👻', name: 'Ghost Chip Loyalty Card', desc: 'Ghost Chips charges 25% faster', max: 3 },
   { id: 'knock', icon: '💨', name: 'Big Yeet Energy', desc: '+20% knockback on everything', max: 3 },
   { id: 'hp', icon: '🥧', name: 'Mince & Cheese Pie', desc: '+25 max HP for Bazza', max: 3 },
   { id: 'restock', icon: '🍺', name: 'Dairy Run', desc: 'Instantly +5 beers in the fridge (and +2 max)', max: 99, instant: true },

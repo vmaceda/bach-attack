@@ -180,7 +180,7 @@ export function createScene(canvas) {
     { sunDir: [-0.74, 0.22, 0.48], sunCol: '#ff9658', sunInt: 2.9, hemiSky: '#8c9ed8', hemiGnd: '#3c3230', fog: '#c98d84', turbidity: 7.5, rayleigh: 4.0 },
   ];
   const baseSunDir = SUN_DIR.clone();
-  const FOG0 = scene.fog.color.clone(), FOG_GOLD = new Color('#ffcf6a'), HEMI0 = hemi.color.clone(), HEMI_GOLD = new Color('#ffd27a'), SUN0 = sun.color.clone(), SUN_GOLD = new Color('#ffb84a');
+  const FOG0 = scene.fog.color.clone(), FOG_GOLD = new Color('#7fdcff'), HEMI0 = hemi.color.clone(), HEMI_GOLD = new Color('#9fe8ff'), SUN0 = sun.color.clone(), SUN_GOLD = new Color('#6fd8ff');
   const PETAL_N = 90;
   const petalMat = new MeshBasicMaterial({ color: '#ffffff', side: DoubleSide, transparent: true, opacity: 0.9, depthWrite: false });
   const petalGeo = new PlaneGeometry(0.11, 0.06);
@@ -662,7 +662,7 @@ export function createScene(canvas) {
     grassUniforms.uTime.value = t;
     water.material.uniforms.time.value = t * 0.35;
     if (S.layout !== current) buildLevel(S.layout);
-    // Rain of Chips: the whole sky goes golden while it pours
+    // Ghost Chips: the whole sky goes spectral blue while it pours
     goldK += ((S.rain && S.rain.active ? 1 : 0) - goldK) * Math.min(1, dt * 3);
     scene.fog.color.copy(FOG0).lerp(FOG_GOLD, goldK);
     hemi.color.copy(HEMI0).lerp(HEMI_GOLD, goldK); hemi.intensity = 0.50 + goldK * 0.6;

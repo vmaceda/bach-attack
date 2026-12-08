@@ -125,4 +125,41 @@ for (const cfg of [{ seed: 4207, classic: true }, { seed: 4207, classic: false }
   if (!sawDestroyed) fail('destroying ute did not emit uteDestroyed');
 }
 
+// 5. Ghost Chips acceptance test (non-boss ghost evaporation, boss 20 dmg, flyer dodge)
+{
+  const sim = createSim({ seed: 77, classic: true });
+  const S = sim.state;
+  S.phase = 'wave';
+  S.spawnQ = [
+    { t: 0, type: 'gull', door: 0 },
+    { t: 0, type: 'magpie', door: 0 },
+    { t: 0, type: 'magpie', door: 1 },
+    { t: 0, type: 'magpie', door: 0 },
+    { t: 0, type: 'magpie', door: 1 },
+    { t: 0, type: 'magpie', door: 0 },
+    { t: 0, type: 'magpie', door: 1 },
+    { t: 0, type: 'boss', door: 0 },
+  ];
+  sim.step(1 / 60, blankCmd());
+  const boss = S.enemies.find((e) => e.type === 'boss');
+  if (!boss) fail('boss did not spawn for Ghost Chips test');
+  const bossBefore = boss.hp;
+  S.chipMeter = 40;
+  let sawGhost = false, sawBossHit = false, sawDodge = false;
+  sim.step(1 / 60, { ...blankCmd(), chips: true });
+  for (let i = 0; i < 60 * 6; i++) {
+    sim.step(1 / 60, blankCmd());
+    for (const ev of sim.drainEvents()) {
+      if (ev.type === 'chipHit' && ev.ghost) sawGhost = true;
+      if (ev.type === 'chipHit' && ev.boss) sawBossHit = true;
+      if (ev.type === 'chipDodge') sawDodge = true;
+    }
+  }
+  if (!sawGhost) fail('Ghost Chips did not emit ghost chipHit for non-boss pest');
+  if (!sawBossHit || boss.hp >= bossBefore || (bossBefore - boss.hp) % 20 !== 0) {
+    fail(`Ghost Chips boss damage mismatch: before=${bossBefore}, after=${boss.hp}`);
+  }
+  if (!sawDodge) fail('Flying enemies (magpies) never dodged a Ghost Chip');
+}
+
 console.log('stucktest: ALL CHECKS PASSED');
