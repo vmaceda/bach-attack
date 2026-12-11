@@ -28,7 +28,7 @@ Campaign levels are **5–6 waves** (`5` waves on Level 1, `6` waves on Levels 2
 from the dairy (+6 beers), you pick 1 of 3 run **Boons**, and you're dropped into a **brand-new, randomly generated bach** — "Uncle Dave's Crib,
 Raglan", "The Johnsons' Glamping Disaster, Piha"… Endless mode keeps scaling forever with dairy restocks every 5 waves.
 
-The generator (`source/src/sim/levelgen.js`) builds a **compact starter bach (~32 × 50 m)** on Level 1 so action starts within seconds, and scales into multi-feature baches north → south from **Gully**, **Carport**, **Overpass**, **Courtyard**, **Bridge**, **Split**, and **Crossroad** segments. `tools/levels.mjs` validates 40/40 generated maps (`?classic=1` loads the original "Suburban Bach Chokepoint", `?seed=N` replays a run).
+The generator (`source/src/sim/levelgen.js`) builds a **compact starter bach (~32 × 50 m)** on Level 1 so action starts within seconds, and progresses across **8 distinct campaign blueprints (`LEVEL_BLUEPRINTS`)** (*Starter Bach*, *The Compost Gully* `2×` yeet bonus, *Carport Rush* `12 s` fast-build, *The Long Driveway* 3-lane fork, *Magpie Season* sky assault, *Low Tide at the Crib* cyclic speed tides, *Dairy Run*, and *Council Inspection* 2-wave finale). Segments compose north → south from **Gully**, **Carport**, **Overpass**, **Courtyard**, **Bridge**, **Split**, and **Crossroad**. `tools/levels.mjs` validates 40/40 generated maps (`?classic=1` loads the original "Suburban Bach Chokepoint", `?seed=N` replays a run).
 
 ## Super power: GHOST CHIPS
 
@@ -54,7 +54,7 @@ Recorded call-outs in `sfx/` (next to `index.html`), each played at the moment i
 | `you-have-won-the-match.mp3` | clearing a level (5–6 waves in Campaign) |
 
 Kills from traps, weapons, the compost gully and Ghost Chips all count. One clip plays at a time; a bigger moment
-cuts off a smaller one, never the other way round. Each call-out also slams its text across the top of the screen.
+cuts off a smaller one, never the other way round. Each call-out slams Kiwi commentator text across the top of the screen (*PAIR OF 'EM!*, *TRIPLE SORT!*, *ABSOLUTE SCENES!*, *TOO GOOD, BRO!*, *TAKEN THE CUP!*) and falls back cleanly to loud `en-NZ` `speechSynthesis` if optional `sfx/` clips are absent.
 **V** toggles the commentator; **M** mutes everything. Bazza and the pests still chatter in speech bubbles with the
 gibberish blurt voice.
 
@@ -142,7 +142,7 @@ gibberish blurt voice.
 | **Cheeky Alpine Kea** | Mountain parrot in a tool belt. Dismantles traps (`5 s` disable), pickpockets uncollected shrapnel (`KEEE-AAA! YOINK!`), slaps Bazza's screen with a windscreen wiper blade, and throws **guided butter knife missiles** that home in on Bazza. | Snipe it out of the sky with **Laser Kiwi Scarecrow / Whirligig Clothesline AA**, dash behind cover to break knife homing, or blast it away from your traps. |
 | **Wētā Broodmother & Baby Nymphs** | Mahogany-armoured matriarch in a floral sunhat. Kicks Bazza backwards if circled, spills `2` baby **Wētālings** on heavy hits (`>= 30` dmg), and bursts into `6` hyper-fast ankle-biting nymphs on death (latching onto Bazza's gumboots for `0.65×` speed until you **Jump** or **Dash**). | Drop a **Steaming Gravy Puddle** under her before the killing blow to trap the whole swarm, or finish her with **Sausage Sizzle**, **BBQ**, or a **Compost Pit yeet** (`FRIED THE EGGS!`) to prevent the hatch! |
 | **The Council Inspector (Boss)** | `1150 HP` titan with a frontal riot shield (blocks front Fizz shots), shockwave slam, red-tape tickets, and trap-demolish charges. | Flank behind him for **`2×` backstab damage**, or hammer him with **No. 8 Wire Gate**, **Gumboot Stomper**, **Mince Pies**, and **Shaken Cans**. |
-| **Backcountry Red Ute & Sheepdog Pip (Boss)** | `820 HP` fast red ute driven by **The Good Keen Bushie**. Deploys **Sheepdog Pip** (`110 HP`) to herd/bite Bazza unless distracted by nearby Dairy Ram Raiders. Leaves a smoking wreck saying *"Bugger."* | Bog the ute in **Yeast Spread** or **Wet Decking**, or stun it with **Pallet Barricades** for `1.6×` damage. |
+| **Backcountry Red Ute & Sheepdog Pip (Boss)** | `640 HP` (`4` beer drain) fast red ute driven by **The Good Keen Bushie** — appears mid-wave from Level 2+ and on boss waves. Deploys **Sheepdog Pip** (`110 HP`) to herd/bite Bazza unless distracted by nearby Dairy Ram Raiders. Leaves a smoking wreck saying *"Bugger."* | Bog the ute in **Yeast Spread** or **Wet Decking**, or stun it with **Pallet Barricades** for `1.6×` damage. |
 
 **Combos & Synergies:** every trap, weapon or environment hit on a pest is tagged. If a pest takes a different tag within `3 s` and its chain contains at least one trap, it triggers a combo link (paying out shrapnel + charging **CHUR FEVER** overdrive). Key synergies:
 - **Electro-Skid:** Wet Decking + Electric Fence (`1.45×` dmg + stun)

@@ -34,6 +34,15 @@ if (size >= 2 * 1024 * 1024) {
   console.log(`[PASS] G1 Size (${(size / 1024).toFixed(1)} KB < 2048 KB) & copied to index.html`);
 }
 
+// Verify single-file bundle contains zero external CDN scripts/stylesheets
+const bundleHtml = fs.readFileSync(distHtml, 'utf8');
+if (/<(?:script|link)\b[^>]+(?:src|href)=["']https?:\/\//i.test(bundleHtml)) {
+  console.error('[FAIL] G6 External CDN URL found in index.html');
+  process.exitCode = 1;
+} else {
+  console.log('[PASS] G6 Offline bundle (zero external CDN tags)');
+}
+
 // Verify sim/ free of three.js and DOM
 const simFiles = fs.readdirSync(path.join(here, 'src', 'sim')).filter((f) => f.endsWith('.js'));
 const simBad = simFiles.filter((f) => /\b(three|document|window)\b/i.test(fs.readFileSync(path.join(here, 'src', 'sim', f), 'utf8').replace(/\/\/.*/g, '')));

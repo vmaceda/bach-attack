@@ -3,6 +3,14 @@ import { TRAPS, ENEMIES, WEAPONS, PLAYER, WAVES_PER_LEVEL, wavesInLevel, CHIPS, 
 import { dateKey, outfitUnlocked, wavesSurvived } from './meta.js';
 
 const ICON = { gull: '🐦', magpie: '🐦‍⬛', shaman: '🪶', possum: '🐾', raider: '🐏', mower: '🚜', pukeko: '🦆', hedgehog: '🦔', kea: '🦜', weta: '🪲', wetaling: '🐛', boss: '👷', ute: '🛻', collie: '🐕' };
+const MOUNT_LBL = { floor: 'FLOOR', wall: 'WALL', ceil: 'CEIL', any: 'ANY' };
+const OVER_JOKES = [
+  'The pests cleaned out the beer fridge. Even the pavlova is gone!',
+  'Not a single tinny left, and someone stepped on the hokey pokey.',
+  'Forgot your togs AND lost the fridge. Rough long weekend, bro.',
+  'Outnumbered in the wop-wops — time to blame the Auckland traffic.',
+  'The seagulls took the chips, the tomato sauce, and the 25th cold one.',
+];
 
 function drawTrapIcon(id, color) {
   const c = document.createElement('canvas');
@@ -95,7 +103,7 @@ export function createHUD(root) {
   const slots = TRAPS.map((t, i) => {
     const d = document.createElement('div');
     d.className = 'slot';
-    d.innerHTML = `<span class="k">${t.key}</span><div class="n">${t.name}</div><div class="c">${t.cost}</div><div class="m">${t.mount === 'ceil' ? 'overhead' : t.mount === 'any' ? 'floor/roof' : t.mount}</div>`;
+    d.innerHTML = `<span class="k">${t.key}</span><div class="n">${t.name}</div><div class="c">${t.cost}</div><div class="m">${MOUNT_LBL[t.mount] || t.mount}</div>`;
     d.insertBefore(drawTrapIcon(t.id, t.color), d.querySelector('.n'));
     d.title = t.blurb;
     d.dataset.slot = i;
@@ -258,7 +266,7 @@ export function createHUD(root) {
       set('waveStatus', 'Level sorted! Packing the traps into the ute…');
       set('wavePreview', '', true);
     } else {
-      set('waveStatus', 'The chilly bin\'s empty…');
+      set('waveStatus', 'The beer fridge is empty…');
       set('wavePreview', '', true);
     }
     set('money', String(S.money));
@@ -309,9 +317,15 @@ export function createHUD(root) {
     if (els.onboardTip) {
       let msg = '';
       if (S.level === 1 && S.wave === 0) {
-        if (S.phase === 'build' && S.traps.length === 0) msg = '🛡️ Step 1: Protect the Beer Fridge! Press [B] or [1–4] + LMB to place a starter trap';
-        else if (S.phase === 'build') msg = `🚀 Step 2: Press [G] to send Wave 1 now (pests arrive in ${Math.ceil(S.buildT)}s)`;
-        else if (S.phase === 'wave') msg = '🔫 Step 3: Shoot [LMB] · Alt-fire [RMB] · Swap weapon [Q] · Watch the pest doors!';
+        if (v.mode === 'touch') {
+          if (S.phase === 'build' && S.traps.length === 0) msg = '🛡️ Tap [X BUILD], pick a starter trap & tap the deck!';
+          else if (S.phase === 'build') msg = `🚀 Tap [SEND WAVE] at top (or wait ${Math.ceil(S.buildT)}s)`;
+          else if (S.phase === 'wave') msg = '🔫 Aim with [R · LOOK] · Hold [RT FIRE] · Tap [Y SWAP]!';
+        } else {
+          if (S.phase === 'build' && S.traps.length === 0) msg = '🛡️ Step 1: Protect the Beer Fridge! Press [B] or [1–4] + LMB to place a starter trap';
+          else if (S.phase === 'build') msg = `🚀 Step 2: Press [G] to send Wave 1 now (pests arrive in ${Math.ceil(S.buildT)}s)`;
+          else if (S.phase === 'wave') msg = '🔫 Step 3: Shoot [LMB] · Alt-fire [RMB] · Swap weapon [Q] · Watch the pest doors!';
+        }
       }
       set('onboardTip', msg);
       els.onboardTip.classList.toggle('on', !!msg);
@@ -341,7 +355,7 @@ export function createHUD(root) {
     set('sensState', `${(v.sensScale || 1).toFixed(1)}×`);
     const C = S.combo;
     set('streak', C.streak > 1 ? `×${C.streak} COMBO STREAK` : '');
-    set('deadMsg', P.dead ? `Do you still have that Ghost Chip Bro Back in ${Math.ceil(P.respawnT)}…` : P.freezeT > 0 ? `FROZEN SOLID! ${P.freezeT.toFixed(1)}s` : '');
+    set('deadMsg', P.dead ? `Do you still have that Ghost Chip Bro — Back in ${Math.ceil(P.respawnT)}…` : P.freezeT > 0 ? `FROZEN SOLID! ${P.freezeT.toFixed(1)}s` : '');
     els.deadMsg.classList.toggle('on', P.dead || P.freezeT > 0);
 
     dmgFlash = Math.max(0, dmgFlash - dt * 2.2);
@@ -370,7 +384,8 @@ export function createHUD(root) {
     const score = res ? res.score : 0;
     const ws = wavesSurvived(S);
     set('overTitle', 'YEAH, NAH…');
-    set('overSub', `The pests cleaned out the fridge at ${S.layout.name}. Harden up and have another crack.`);
+    const joke = OVER_JOKES[(ws + S.level) % OVER_JOKES.length];
+    set('overSub', `${S.layout.name}: ${joke}`);
     set('overScore', `SCORE ${score.toLocaleString()}${res && res.isBest ? ' · NEW BEST!' : ''}`);
     const extra = S.mode === 'daily' && res ? `<span>Daily Best</span><b>${res.dailyBest.toLocaleString()}</b><span>Daily Streak</span><b>🔥 ${res.streak}</b>` : S.mode === 'endless' ? `<span>Mode</span><b>Endless</b>` : `<span>Level reached</span><b>${S.level}</b>`;
     set('overStats', `${extra}<span>Waves survived</span><b>${ws}</b><span>Pests sorted</span><b>${S.stats.kills}</b><span>Yeeted into the compost</span><b>${S.stats.yeets}</b><span>Trap combos</span><b>${S.stats.combos}</b><span>Best combo streak</span><b>${S.combo.best}</b><span>Beers left</span><b>${Math.max(0, S.fridge)}</b>`, true);

@@ -7,7 +7,7 @@
 //   COURTYARD open lawn with hedge blocks and junk to funnel around
 //   BRIDGE    a narrow plank deck with compost drops on BOTH sides (catapult heaven)
 // Every generated level has at least one GULLY and one CARPORT so every trap type has somewhere to live.
-import { BOXES as CLASSIC_BOXES, DOORS as CLASSIC_DOORS, PATHS as CLASSIC_PATHS, GOAL as CLASSIC_GOAL, PLAYER_SPAWN, PIT, ARENA } from '../contracts.js';
+import { BOXES as CLASSIC_BOXES, DOORS as CLASSIC_DOORS, PATHS as CLASSIC_PATHS, GOAL as CLASSIC_GOAL, PLAYER_SPAWN, PIT, ARENA, LEVEL_BLUEPRINTS } from '../contracts.js';
 
 const mulberry32 = (seed) => () => {
   seed |= 0; seed = (seed + 0x6d2b79f5) | 0;
@@ -57,17 +57,22 @@ export function generateLevel(n, seed) {
   const pick = (a) => a[Math.floor(rnd() * a.length)];
   const even = (v) => Math.round(v / 2) * 2;
 
+  const bp = n >= 1 && n <= LEVEL_BLUEPRINTS.length ? LEVEL_BLUEPRINTS[n - 1] : null;
   const isL1 = n === 1;
-  const w = even(isL1 ? R(30, 34) : R(46, 56));
+  const w = even(bp ? R(bp.width[0], bp.width[1]) : R(46, 56));
   const X0 = -Math.round(w / 2) + 2, X1 = X0 + w;
   const A = X0, Bx = X1; // flush with perimeter walls (no side margins)
   const Z0 = -32;
 
-  // ---- feature sequence (compact 2-feature starter on Level 1, richer multi-feature layouts on Level 2+)
+  // ---- feature sequence driven by LEVEL_BLUEPRINTS for Levels 1-8, procedural mix for Endless L9+
   let feats;
-  if (isL1) {
-    feats = [rnd() < 0.5 ? 'OVERPASS' : 'CARPORT', 'GULLY'];
-    if (rnd() < 0.5) feats.reverse();
+  if (bp) {
+    feats = [...bp.feats];
+    if (isL1 && rnd() < 0.5) feats.reverse();
+    else if (!isL1 && rnd() < 0.45 && feats.length > 2) {
+      const i = 1 + Math.floor(rnd() * (feats.length - 1));
+      [feats[0], feats[i]] = [feats[i], feats[0]];
+    }
   } else {
     feats = ['MAZE', 'GULLY', rnd() < 0.5 ? 'OVERPASS' : 'CARPORT', 'COURTYARD', 'SPLIT'];
     const extra = RI(1, 2);
@@ -85,7 +90,7 @@ export function generateLevel(n, seed) {
   const boxes = [], pits = [], decorSigns = [], houses = [];
   const bands = []; // {z0, z1, pits:[[x0,x1]]}
   let z = Z0;
-  const spawnDepth = isL1 ? 8 : 12;
+  const spawnDepth = (isL1 || n === 8) ? 8 : 12;
   bands.push({ z0: z, z1: z + spawnDepth, pits: [] });
   z += spawnDepth;
   const lane = []; // per feature {lx, exitLx?, branches?: [[{x,z},...]], pts?: [{x,z},...], z0, z1, type}
@@ -174,7 +179,7 @@ export function generateLevel(n, seed) {
       z = f0 + len;
       continue;
     } else if (type === 'GULLY') {
-      len = even(isL1 ? R(12, 16) : R(20, 28));
+      len = even(isL1 || n === 8 ? R(12, 16) : bp ? R(16, 20) : R(20, 28));
       const s = prevExitX < (A + Bx) / 2 ? 1 : -1; // alternate side across arena
       lx = s > 0 ? R(A + 6.5, Bx - 10.5) : R(A + 10.5, Bx - 6.5);
       lx = Math.round(lx * 2) / 2;
@@ -343,11 +348,11 @@ export function generateLevel(n, seed) {
   boxes.push(B(X0 - 2, 0, Z0 - 2, X0, 2.4, Z1 + 2, 'wall', 'fence'));
   boxes.push(B(X0 - 1, 0, Z1, X1 + 1, 2.4, Z1 + 2, 'wall', 'fence'));
 
-  // ---- doors (2 on compact L1, 2-3 on later levels) + dividers
-  const nd = isL1 ? 2 : (rnd() < 0.55 ? 2 : 3);
+  // ---- doors (2 on compact L1, blueprint-driven on L2-L8, 2-3 on Endless) + dividers
+  const nd = bp ? bp.doors : (rnd() < 0.55 ? 2 : 3);
   const doors = [];
   for (let i = 0; i < nd; i++) doors.push({ x: Math.round((A + (i + 1) * (Bx - A) / (nd + 1)) * 2) / 2, z: Z0 + 1.5 });
-  const divLen = isL1 ? 5 : 8;
+  const divLen = (isL1 || n === 8) ? 5 : 8;
   for (let i = 0; i < nd - 1; i++) { const mx = (doors[i].x + doors[i + 1].x) / 2; boxes.push(B(mx - 1, 0, Z0, mx + 1, 3.2, Z0 + divLen, 'wall', 'brick')); }
 
   // ---- goal: fridge + pie warmer in the south yard
@@ -370,7 +375,7 @@ export function generateLevel(n, seed) {
   const routes = [];
   doors.forEach((d, di) => {
     for (const c of combos) {
-      const p = [{ x: d.x, z: Z0 + (isL1 ? 6.5 : 9) }]; // clear of the door dividers before turning
+      const p = [{ x: d.x, z: Z0 + ((isL1 || n === 8) ? 6.5 : 9) }]; // clear of the door dividers before turning
       lane.forEach((L, k) => {
         const seg = c[k];
         if (k > 0) {
@@ -482,7 +487,7 @@ export function generateLevel(n, seed) {
     coastal: { name: 'Coastal Surf', grass: '#d4e296', fog: '#9ad3ee', sun: '#fff4dc', sunInt: 3.7 },
     geothermal: { name: 'Rotorua Thermal', grass: '#a4b572', fog: '#c4cfc4', sun: '#ffe8cc', sunInt: 3.3 },
     bush: { name: 'Native Bush', grass: '#8cc06c', fog: '#9bc2d8', sun: '#eef7e2', sunInt: 3.4 },
-    sunset: { name: 'Sunset Barbie', grass: '#c8b878', fog: '#d8a684', sun: '#ffbc78', sunInt: 3.1 },
+    sunset: { name: 'Piha Sunset', grass: '#c8b878', fog: '#d8a684', sun: '#ffbc78', sunInt: 3.1 },
   };
   const coastalPlaces = new Set(['Raglan', 'Piha', 'Ōhope', 'Mangawhai', 'Waihi Beach', 'Hot Water Beach', 'Whitianga', 'Whangamatā']);
   const geoPlaces = new Set(['Taupō', 'Gisborne']);
@@ -490,7 +495,8 @@ export function generateLevel(n, seed) {
   const biome = { id: biomeKey, ...BIOMES[biomeKey] };
 
   return finish({
-    n, seed, name: `${owner}${owner.endsWith('s') ? '\'' : '\'s'} ${pick(SUFFIX)}, ${place}`,
+    n, seed, name: bp ? `${bp.name} — ${owner}'s ${place} ${pick(SUFFIX)}` : `${owner}${owner.endsWith('s') ? '\'' : '\'s'} ${pick(SUFFIX)}, ${place}`,
+    blueprint: bp,
     boxes, doors, paths, routes, goal, forks: lane.filter((L) => L.branches).length,
     playerSpawn: { x: spawnPt.x, y: 0, z: spawnPt.z, yaw: 0 },
     arena: { x0: X0, x1: X1, z0: Z0, z1: Z1 }, pits, fridge: { x: gx, z: fz },

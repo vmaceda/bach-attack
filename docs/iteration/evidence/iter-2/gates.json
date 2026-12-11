@@ -1,0 +1,49 @@
+[
+  {
+    "name": "G1 Build",
+    "ok": true,
+    "ms": 367
+  },
+  {
+    "name": "G2 Smoke",
+    "ok": true,
+    "ms": 46940
+  },
+  {
+    "name": "G3 Soak",
+    "ok": true,
+    "ms": 364
+  },
+  {
+    "name": "G3 Stucktest",
+    "ok": true,
+    "ms": 606
+  },
+  {
+    "name": "G3 Levels",
+    "ok": true,
+    "ms": 2261
+  },
+  {
+    "name": "G4 Playtest",
+    "ok": true,
+    "ms": 157974
+  },
+  {
+    "name": "G5 Capture & Perf",
+    "ok": true,
+    "ms": 59552
+  },
+  {
+    "name": "G6 Method",
+    "ok": true,
+    "ms": 5,
+    "stderr": ""
+  },
+  {
+    "name": "G7 Docs",
+    "ok": true,
+    "ms": 5,
+    "stderr": ""
+  }
+]

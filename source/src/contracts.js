@@ -148,7 +148,7 @@ export const ENEMIES = {
   wetaling: { name: 'Wētāling', hp: 18, speed: 8.2, radius: 0.3, height: 0.52, mass: 0.4, drain: 1, bounty: 6 },
   boss: { name: 'The Council Inspector', hp: 1150, speed: 2.3, radius: 0.95, height: 2.55, mass: 7.5, drain: 8, bounty: 220,
     boss: true, shockCd: 5.5, shockR: 7.0, ticketCd: 2.6, demolishCd: 5.2, ticketDmg: 6, demolishDmg: 14, ticketRange: 34, demolishRange: 26 },
-  ute: { name: 'Backcountry Red Ute', hp: 820, speed: 11.5, radius: 1.25, height: 1.65, mass: 9.0, drain: 6, bounty: 190,
+  ute: { name: 'Backcountry Red Ute', hp: 640, speed: 11.2, radius: 1.25, height: 1.65, mass: 9.0, drain: 4, bounty: 190,
     boss: true, ute: true, dogCd: 9.0 },
   collie: { name: 'Sheepdog Pip', hp: 110, speed: 9.2, radius: 0.45, height: 0.85, mass: 0.9, drain: 1, bounty: 30,
     dog: true, biteDmg: 6, biteCd: 1.1 },
@@ -201,9 +201,9 @@ export const FEVER = {
 
 export const WORKBENCH_PERKS = [
   { id: 'shrapnel', name: 'Bulk Shrapnel', desc: '+100 starting shrapnel per rank', max: 3, costs: [1, 2, 3] },
-  { id: 'trapCd', name: 'WD-40 Springs', desc: '-8% trap cooldown per rank', max: 3, costs: [1, 2, 3] },
+  { id: 'trapCd', name: 'No. 8 Wire Springs', desc: '-8% trap cooldown per rank', max: 3, costs: [1, 2, 3] },
   { id: 'fizzMax', name: '2-Litre Bottle', desc: '+20 max Fizz & +2/s regen per rank', max: 3, costs: [1, 2, 3] },
-  { id: 'cheapCade', name: 'MitarTin Timber', desc: '-15 Pallet Barricade cost per rank', max: 3, costs: [1, 2, 3] },
+  { id: 'cheapCade', name: 'Cedar Pallet', desc: '-15 Pallet Barricade cost per rank', max: 3, costs: [1, 2, 3] },
   { id: 'chipsLen', name: 'Extra Ghost Scoop', desc: '+1.0s Ghost Chips duration per rank', max: 3, costs: [1, 2, 3] },
 ];
 
@@ -211,16 +211,16 @@ export const WORKBENCH_PERKS = [
 export const BOON_EVERY = 2;
 export const BOONS = [
   { id: 'trapDmg', icon: '🔧', name: 'No. 8 Wire Upgrade', desc: '+15% trap damage', max: 5 },
-  { id: 'trapCd', icon: '🌀', name: 'Duct-Tape Springs', desc: '-10% trap cooldowns', max: 4 },
+  { id: 'trapCd', icon: '🌀', name: 'Fence-Wire Tension', desc: '-10% trap cooldowns', max: 4 },
   { id: 'bounty', icon: '💰', name: 'Op-Shop Haggler', desc: '+15% shrapnel from every kill', max: 5 },
-  { id: 'fizzDmg', icon: '🥤', name: 'Extra Fizzy El in Pea', desc: '+20% Fizz, pie & can damage', max: 5 },
+  { id: 'fizzDmg', icon: '🥤', name: 'Extra Fizzy', desc: '+20% Fizz Cannon & Mince Pie damage', max: 5 },
   { id: 'fizzRegen', icon: '♻️', name: 'Bottomless Bottle', desc: '+15 max Fizz & +30% Fizz regen', max: 4 },
   { id: 'discount', icon: '🏷️', name: 'Mates Rates', desc: '-10% trap & upgrade prices', max: 3 },
   { id: 'chips', icon: '👻', name: 'Ghost Chip Loyalty Card', desc: 'Ghost Chips charges 25% faster', max: 3 },
   { id: 'knock', icon: '💨', name: 'Big Yeet Energy', desc: '+20% knockback on everything', max: 3 },
   { id: 'hp', icon: '🥧', name: 'Mince & Cheese Pie', desc: '+25 max HP for Bazza', max: 3 },
   { id: 'restock', icon: '🍺', name: 'Dairy Run', desc: 'Instantly +5 beers in the fridge (and +2 max)', max: 99, instant: true },
-  { id: 'cash', icon: '🎟️', name: 'Lotto Scratchie', desc: 'Instantly +400 shrapnel', max: 99, instant: true },
+  { id: 'cash', icon: '🎟️', name: 'Instant Kiwi Bonus', desc: 'Instantly +400 shrapnel', max: 99, instant: true },
 ];
 
 // ---------------------------------------------------------------- Bazza's wardrobe (cosmetic unlocks)
@@ -240,7 +240,7 @@ export const ACHIEVEMENTS = [
   { id: 'firstClear', name: 'Sorted, Mate', desc: 'Clear your first level', reward: 2 },
   { id: 'lvl3', name: 'Bach Hopper', desc: 'Reach level 3 in one run', reward: 3 },
   { id: 'perfect', name: 'Five Tinny Arvo', desc: 'Clear a level with a 5-tinny rating', reward: 3 },
-  { id: 'combo10', name: 'Combo Cobber', desc: 'Hit a ×10 combo streak', reward: 2 },
+  { id: 'combo10', name: 'Combo Bro', desc: 'Hit a ×10 combo streak', reward: 2 },
   { id: 'combo25', name: 'Chain Reaction Legend', desc: 'Hit a ×25 combo streak', reward: 4 },
   { id: 'yeet100', name: 'Compost Connoisseur', desc: 'Yeet 100 pests into pits (lifetime)', reward: 2 },
   { id: 'kills1000', name: 'Pest Control Professional', desc: 'Sort 1,000 pests (lifetime)', reward: 3 },
@@ -252,31 +252,79 @@ export const ACHIEVEMENTS = [
   { id: 'runs10', name: 'Harden Up', desc: 'Play 10 runs', reward: 2 },
 ];
 
-// difficulty d = (level-1)*7 + wave: the handcrafted WAVES first, then generated waves that keep escalating
-export function waveFor(d, rnd, bossWave) {
-  if (d < WAVES.length) return WAVES[d];
+// ---------------------------------------------------------------- per-level campaign blueprints (Levels 1-8)
+export const LEVEL_BLUEPRINTS = [
+  { level: 1, name: 'Starter Bach', width: [30, 34], doors: 2, buildTimer: 16, feats: ['GULLY', 'OVERPASS'], waves: 5, rule: null, featured: ['gull', 'pukeko', 'possum'],
+    intro: 'Fresh from the dairy with 25 cold ones. Pass the tomato sauce and hold the deck!' },
+  { level: 2, name: 'The Compost Gully', width: [34, 38], doors: 2, buildTimer: 22, feats: ['GULLY', 'BRIDGE', 'OVERPASS'], waves: 6, rule: 'yeetBonus', featured: ['raider', 'ute'],
+    intro: '2× shrapnel for every pest yeeted into the compost! Mind your togs, bro.' },
+  { level: 3, name: 'Carport Rush', width: [34, 38], doors: 2, buildTimer: 12, feats: ['CARPORT', 'GULLY', 'CARPORT'], waves: 6, rule: 'fastBuild', featured: ['hedgehog', 'mower', 'ute'],
+    intro: 'Low roof, short fuse, zero resource consent. Overhead traps shine here!' },
+  { level: 4, name: 'The Long Driveway', width: [46, 52], doors: 3, buildTimer: 28, feats: ['SPLIT', 'MAZE', 'CROSSROAD', 'GULLY'], waves: 6, rule: 'multiLane', featured: ['weta', 'raider', 'ute'],
+    intro: 'They are taking the scenic tiki tour across three lanes — trap every fork!' },
+  { level: 5, name: 'Magpie Season', width: [40, 44], doors: 3, buildTimer: 22, feats: ['COURTYARD', 'OVERPASS', 'GULLY'], waves: 6, rule: 'skyAssault', featured: ['magpie', 'kea', 'shaman', 'ute'],
+    intro: 'Spring swooping season out in the wop-wops — stack your AA defences!' },
+  { level: 6, name: 'Low Tide at the Crib', width: [40, 44], doors: 2, buildTimer: 20, feats: ['BRIDGE', 'HIGH_BRIDGE', 'CARPORT'], waves: 6, rule: 'tideCycle', featured: ['kea', 'raider', 'ute'],
+    intro: 'Cyclic low tide speeds pests across the flats every 16 s — don\'t lose a jandal!' },
+  { level: 7, name: 'Dairy Run', width: [38, 42], doors: 3, buildTimer: 14, feats: ['COURTYARD', 'GULLY', 'CARPORT'], waves: 6, rule: 'fastBuild', featured: ['raider', 'ute', 'mower'],
+    intro: '3 AM hokey pokey & pie run! Watch for Ram Raiders & Backcountry Red Utes!' },
+  { level: 8, name: 'Council Inspection', width: [34, 38], doors: 2, buildTimer: 24, feats: ['GULLY', 'OVERPASS'], waves: 2, rule: 'finale', featured: ['ute', 'boss'],
+    intro: 'The Council Inspector wants his pavlova and your deck permit. Give \'im heaps!' },
+];
+
+// difficulty d = (level-1)*7 + wave: handcrafted L1 starter waves, then blueprint-driven waves
+export function waveFor(d, rnd, bossWave, level = 1, waveIdx = 0) {
+  if (level === 1 && waveIdx < 5 && d < 5) return WAVES[d];
+  const bp = LEVEL_BLUEPRINTS[Math.min(LEVEL_BLUEPRINTS.length - 1, Math.max(0, level - 1))];
   const isBossWave = bossWave !== undefined ? bossWave : (d % WAVES_PER_LEVEL === WAVES_PER_LEVEL - 1);
-  const isMidUte = !isBossWave && (d % 3 === 0 || d % WAVES_PER_LEVEL === 4);
-  const budget = 46 + d * 14, groups = [], names = ['Pest Control Failure', 'Bring A Plate', 'Long Lunch Riot', 'Boxing Day Sales', 'Smoko Stampede', 'Feral Fortnight', 'Just One More Wave', 'The Neighbours Called'];
+  const isMidUte = !isBossWave && ((level === 2 && (waveIdx === 2 || waveIdx === 4)) || (level >= 3 && (waveIdx === 2 || waveIdx === 4)) || (level > 8 && d % 3 === 0));
+  const effD = level <= 8 ? (level - 1) * 2.1 + waveIdx * 0.75 : d * 0.60;
+  const budget = Math.round(18 + effD * 4.4);
+  const groups = [];
+  const names = ['Pavlova Panic', 'Long Weekend Traffic', 'Sandfly Swarm', 'Tiki Tour Trouble', 'Smoko Stampede', 'Hokey Pokey Heist', 'Wop-Wops Rush', 'The Neighbours Called'];
   let left = budget, t = 0;
+
   if (isBossWave) {
-    const bossCount = d < 10 ? 1 : 1 + Math.floor(rnd() * 5);
-    const useUte = d >= 8 && (Math.floor(d / WAVES_PER_LEVEL) % 2 === 1 || rnd() < 0.45);
-    groups.push([useUte ? 'ute' : 'boss', useUte ? Math.min(2, bossCount) : bossCount, 3.5, 'A', 6]);
+    if (level === 8) {
+      groups.push(['boss', 1, 1, 'A', 6]);
+      groups.push(['ute', 1, 1, 'A', 14]);
+    } else {
+      const bossCount = 1;
+      const useUte = level >= 2 && (level % 2 === 0 || rnd() < 0.55);
+      groups.push([useUte ? 'ute' : 'boss', bossCount, 4.0, 'A', 6]);
+    }
   } else if (isMidUte) {
     groups.push(['ute', 1, 1, 'A', 7]);
   }
+
+  // Unlock pest types gradually by level so each bach spotlights its signature pests
+  const maxTier = level <= 1 ? 3 : level;
+  const featSet = new Set(bp?.featured || []);
   while (left > 0) {
     const r = rnd();
-    const type = r < 0.24 ? 'gull' : r < 0.35 ? 'pukeko' : r < 0.45 ? 'magpie' : r < 0.54 ? 'kea' : r < 0.64 ? 'possum' : r < 0.74 ? 'hedgehog' : r < 0.82 ? 'shaman' : r < 0.90 ? 'raider' : r < 0.95 ? 'weta' : 'mower';
-    const cost = { gull: 1, pukeko: 2, magpie: 2, kea: 3, possum: 3, hedgehog: 3, shaman: 4, raider: 5, weta: 5, mower: 8 }[type];
-    const maxC = { gull: 16 + Math.floor(d * 0.75), pukeko: 9 + Math.floor(d / 2), magpie: 9 + Math.floor(d / 2), kea: 6 + Math.floor(d / 3), possum: 6 + Math.floor(d / 3), hedgehog: 6 + Math.floor(d / 3), shaman: 3 + Math.floor(d / 5), raider: 5 + Math.floor(d / 3), weta: 3 + Math.floor(d / 4), mower: 3 + Math.floor(d / 5) }[type];
-    const every = { gull: 0.35, pukeko: 1.2, magpie: 1.2, kea: 2.0, possum: 1.8, hedgehog: 2.1, shaman: 3.8, raider: 3.5, weta: 4.0, mower: 3.0 }[type];
-    const count = Math.max(1, Math.min(Math.floor(left / cost), maxC));
+    let type = 'gull';
+    if (r < 0.27) type = 'gull';
+    else if (r < 0.39) type = 'pukeko';
+    else if (r < 0.51) type = 'possum';
+    else if (r < 0.61 && maxTier >= 2) type = 'raider';
+    else if (r < 0.71 && maxTier >= 3) type = 'hedgehog';
+    else if (r < 0.79 && maxTier >= 3 && waveIdx >= 2) type = 'mower';
+    else if (r < 0.86 && maxTier >= 4 && waveIdx >= 2) type = 'weta';
+    else if (r < 0.93 && maxTier >= 2) type = 'magpie';
+    else if (r < 0.97 && maxTier >= 5) type = 'kea';
+    else if (maxTier >= 5 && waveIdx >= 2) type = 'shaman';
+    if (featSet.size && rnd() < 0.35) {
+      const candidates = [...featSet].filter((x) => x !== 'ute' && x !== 'boss' && (waveIdx >= 2 || (x !== 'mower' && x !== 'weta' && x !== 'shaman')));
+      if (candidates.length) type = candidates[Math.floor(rnd() * candidates.length)];
+    }
+    const cost = { gull: 1, pukeko: 2, magpie: 2, kea: 3, possum: 2, hedgehog: 3, shaman: 4, raider: 4, weta: 5, mower: 7 }[type] || 2;
+    const maxC = { gull: 10 + Math.floor(effD * 0.35), pukeko: 4 + Math.floor(effD * 0.16), magpie: 4 + Math.floor(effD * 0.18), kea: 3 + Math.floor(effD * 0.12), possum: 4 + Math.floor(effD * 0.14), hedgehog: 3 + Math.floor(effD * 0.14), shaman: 2 + Math.floor(effD * 0.06), raider: 3 + Math.floor(effD * 0.14), weta: 2 + Math.floor(effD * 0.08), mower: 2 + Math.floor(effD * 0.06) }[type] || 4;
+    const every = { gull: 0.55, pukeko: 1.5, magpie: 1.45, kea: 2.2, possum: 2.0, hedgehog: 2.3, shaman: 4.2, raider: 3.6, weta: 4.5, mower: 4.0 }[type] || 2.0;
+    const count = Math.max(1, Math.min(Math.floor(left / cost) || 1, maxC));
     groups.push([type, count, every, 'A', t]);
-    left -= count * cost; t += 2 + rnd() * 4;
+    left -= count * cost; t += 2.4 + rnd() * 3.0;
   }
-  return { name: isBossWave ? 'COUNCIL INSPECTION!' : (names[d % names.length] + (d >= 16 ? ' (Hard Out)' : '')), groups };
+  return { name: isBossWave ? (level === 8 ? 'FINAL COUNCIL INSPECTION!' : 'BOSS ARVO!') : (bp && waveIdx === 0 ? bp.name : names[d % names.length] + (level >= 7 ? ' (Hard Out)' : '')), groups };
 }
 
 // combo callouts by chain length (2, 3, 4, 5+)

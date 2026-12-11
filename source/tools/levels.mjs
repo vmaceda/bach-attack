@@ -7,7 +7,7 @@ const N = +(process.argv[2] || 40);
 let bad = 0;
 for (let k = 0; k < N; k++) {
   const sim = createSim({ seed: 1000 + k, mode: 'endless' }), S = sim.state;
-  const L = generateLevel(1 + (k % 6), 5000 + k * 13);
+  const L = generateLevel(1 + (k % 8), 5000 + k * 13);
   S.layout = L; setLevelBoxes(L.boxes);
   Object.assign(S.player, { x: L.playerSpawn.x, y: L.playerSpawn.y, z: L.playerSpawn.z });
   const issues = [];

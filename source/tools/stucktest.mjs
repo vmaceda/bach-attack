@@ -167,7 +167,7 @@ for (const cfg of [{ seed: 4207, classic: true }, { seed: 4207, classic: false }
   let uteWaves = 0;
   for (let w = 0; w < 10; w++) {
     const d = waveDifficulty(2, w);
-    const def = waveFor(d, () => 0.4, w === 9);
+    const def = waveFor(d, () => 0.4, w === 5 || w === 9, 2, w);
     if (def.groups.some((g) => g[0] === 'ute')) uteWaves++;
   }
   if (uteWaves < 3) fail(`Expected >=3 Red Ute waves on Level 2, got ${uteWaves}`);

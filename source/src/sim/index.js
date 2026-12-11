@@ -46,7 +46,7 @@ export function createSim({ seed = 4207, classic = false, gen = false, perks = n
   const fizzMax = () => FIZZ.max + P_PERKS.fizzMax * 20 + bn('fizzRegen') * 15;
   const fizzRegen = () => (FIZZ.regen + P_PERKS.fizzMax * 2) * (1 + 0.3 * bn('fizzRegen'));
   const hpMax = () => PLAYER.hp + bn('hp') * 25;
-  let navNext = new Map();
+  let navNext = new Map(), navDist = new Map();
 
   function setPerks(next) {
     P_PERKS = Object.assign({ shrapnel: 0, trapCd: 0, fizzMax: 0, cheapCade: 0, chipsLen: 0 }, next || {});
@@ -108,9 +108,18 @@ export function createSim({ seed = 4207, classic = false, gen = false, perks = n
     const gcx = Math.floor(G.x / GRID) * GRID + 1, gcz = Math.floor(G.z / GRID) * GRID + 1;
     for (const [k, y] of hMap) {
       const [cx, cz] = k.split(',').map(Number);
-      if (Math.hypot(cx - G.x, cz - G.z) <= 2.4 || (cx === gcx && cz === gcz)) {
+      if ((cx === gcx && cz === gcz) || (Math.hypot(cx - G.x, cz - G.z) <= 2.4 && hasClearLine(cx, y, cz, G.x, G.z))) {
         dist.set(k, 0); q.push([cx, cz, y, k]);
       }
+    }
+    if (!q.length && hMap.size) {
+      let bk = null, bx = 0, bz = 0, by = 0, bd = 1e9;
+      for (const [k, y] of hMap) {
+        const [cx, cz] = k.split(',').map(Number);
+        const dd = Math.hypot(cx - G.x, cz - G.z);
+        if (dd < bd) { bd = dd; bk = k; bx = cx; bz = cz; by = y; }
+      }
+      if (bk) { dist.set(bk, 0); q.push([bx, bz, by, bk]); }
     }
     let head = 0;
     const DIRS = [[GRID, 0], [-GRID, 0], [0, GRID], [0, -GRID]];
@@ -136,9 +145,9 @@ export function createSim({ seed = 4207, classic = false, gen = false, perks = n
       }
       if (!ok) { allReach = false; break; }
     }
-    return { ok: allReach, next };
+    return { ok: allReach, next, dist };
   }
-  function rebuildNav() { navNext = buildNav().next; }
+  function rebuildNav() { const b = buildNav(); navNext = b.next; navDist = b.dist; }
 
   const ev = (type, o) => { o = o || {}; o.type = type; S.events.push(o); return o; };
 
@@ -152,7 +161,7 @@ export function createSim({ seed = 4207, classic = false, gen = false, perks = n
     _losO.x = ax; _losO.y = ay + 0.7; _losO.z = az;
     _losD.x = dx / l; _losD.y = 0; _losD.z = dz / l;
     const h = raycast(_losO, _losD, l, 0, _losHit, 'rail');
-    return !h || !!(h.box && h.box.trapId);
+    return !h || !!(h.box && (h.box.trapId || h.box.kind === 'fridge'));
   }
 
   function raycastAll(o, d, tMax = 150) {
@@ -402,7 +411,7 @@ export function createSim({ seed = 4207, classic = false, gen = false, perks = n
       stunT: 0, slowT: 0, slowMul: 1, burnT: 0, burnDps: 0, wetX: 0, wetZ: 0, onWet: false, mar: false,
       chain: [], chainT: -9, lastSrc: '', shootT: 1 + rng() * 1.5, shots: 0, mode: 'walk', hurtT: -9,
       bob: rng() * 10, airT: 0, poopCd: 2 + rng() * 4, tauntT: 0, honkT: 3 + rng() * 6, jumpCd: 0, judged: 0, dashT: 0, planT: 1 + rng(), sideT: 0, sideX: 0, sideZ: 0,
-      stuckT: 0, lastX: dr.x, lastZ: dr.z, unstickSide: rng() < 0.5 ? 1 : -1, stealing: 0, avoidCd: rng() * 0.1, lastTrapN: -1,
+      stuckT: 0, lastX: dr.x, lastZ: dr.z, unstickSide: rng() < 0.5 ? 1 : -1, useNav: false, stealing: 0, avoidCd: rng() * 0.1, lastTrapN: -1,
       gravyT: 0, gravyRootT: 0, gravyImmT: 0, gravyTickT: 0, chewCd: 0, shockCd: D.shockCd ? D.shockCd * 0.5 : 0, shockWind: 0, ticketCd: D.ticketCd ? D.ticketCd * 0.55 : 0, demolishCd: D.demolishCd ? D.demolishCd * 0.65 : 0,
       orbitDir: rng() < 0.5 ? 1 : -1, orbitR: 4.5 + rng() * 1.8, orbitT: 1.6 + rng() * 2.0, orbitAng: rng() * Math.PI * 2, circleT: 0,
       chewTrapId: 0, chewTrapT: 0, trapChewCd: 0, chewTried: type === 'mower' ? new Set() : null,
@@ -541,7 +550,8 @@ export function createSim({ seed = 4207, classic = false, gen = false, perks = n
       if (S.chipMeter >= CHIPS.need) ev('chipsReady', {});
     }
     const chainMult = e.chain.length >= 4 ? 2.0 : e.chain.length === 3 ? 1.5 : 1.0;
-    const bounty = Math.round(D.bounty * chainMult * (e.bountyMul || 1) * (S.mutator?.bountyMul || 1) * (1 + 0.15 * bn('bounty')) * (S.fever.active ? FEVER.bountyMul : 1));
+    const yeetMul = (how === 'pit' && S.layout.blueprint?.rule === 'yeetBonus') ? 2 : (how === 'pit' && S.layout.blueprint?.rule === 'tideCycle' && Math.floor(S.t / 16) % 2 === 0) ? 1.5 : 1;
+    const bounty = Math.round(D.bounty * chainMult * yeetMul * (e.bountyMul || 1) * (S.mutator?.bountyMul || 1) * (1 + 0.15 * bn('bounty')) * (S.fever.active ? FEVER.bountyMul : 1));
     S.money += bounty; S.stats.kills++;
     if (how === 'pit') { S.stats.yeets++; addFever(FEVER.yeetGain); }
     if (S.fever.active && S.fever.ext < FEVER.maxExt) {
@@ -1265,38 +1275,63 @@ export function createSim({ seed = 4207, classic = false, gen = false, perks = n
           if (e.hp <= 0) { kill(e, 'sizzle'); continue; }
         }
       }
-      // ---- navigation: use 2m flow-field around Pallet Barricades OR whenever a ground pest is knocked off-route
-      e.navFallbackT = Math.max(0, (e.navFallbackT || 0) - h);
+      // ---- navigation: use 2m flow-field around Pallet Barricades OR permanently once knocked off-route
       const hasBarricades = S.barricadesCount > 0;
+      const useFlow = !D.flyer && (hasBarricades || e.useNav);
       const path = e.path, last = path.length - 1;
       let tx, tz;
-      const cx = Math.floor(e.x / GRID) * GRID + 1, cz = Math.floor(e.z / GRID) * GRID + 1;
-      let nxt = (!D.flyer && (hasBarricades || e.navFallbackT > 0)) ? navNext.get(`${cx},${cz}`) : null;
-      if (!nxt && !D.flyer && (hasBarricades || e.navFallbackT > 0)) {
-        for (const [ox, oz] of [[GRID, 0], [-GRID, 0], [0, GRID], [0, -GRID]]) {
-          const alt = navNext.get(`${cx + ox},${cz + oz}`);
-          if (alt) { nxt = alt; break; }
+      let flowUsed = false;
+      if (useFlow) {
+        const cx = Math.floor(e.x / GRID) * GRID + 1, cz = Math.floor(e.z / GRID) * GRID + 1;
+        const cellKey = `${cx},${cz}`;
+        const direct = navNext.get(cellKey);
+        if (navDist.get(cellKey) === 0) {
+          tx = S.layout.goal.x; tz = S.layout.goal.z;
+          flowUsed = true;
+        } else if (direct) {
+          const nxt2 = navNext.get(`${direct.x},${direct.z}`);
+          if (nxt2 && e.stuckT <= 0.25) {
+            const mx = (direct.x + nxt2.x) * 0.5, mz = (direct.z + nxt2.z) * 0.5;
+            if (hasClearLine(e.x, e.y, e.z, mx, mz)) { tx = mx; tz = mz; }
+            else { tx = direct.x; tz = direct.z; }
+          } else {
+            tx = direct.x; tz = direct.z;
+          }
+          flowUsed = true;
+        } else {
+          let bestClearX = 0, bestClearZ = 0, bestClearD2 = 1e9;
+          let bestAnyX = 0, bestAnyZ = 0, bestAnyD2 = 1e9;
+          for (let rad = 1; rad <= 4; rad++) {
+            for (let ox = -rad; ox <= rad; ox++) {
+              for (let oz = -rad; oz <= rad; oz++) {
+                if (Math.abs(ox) !== rad && Math.abs(oz) !== rad) continue;
+                const nx = cx + ox * GRID, nz = cz + oz * GRID;
+                if (!navDist.has(`${nx},${nz}`)) continue;
+                const d2 = (nx - e.x) * (nx - e.x) + (nz - e.z) * (nz - e.z);
+                if (hasClearLine(e.x, e.y, e.z, nx, nz)) {
+                  if (d2 < bestClearD2) { bestClearD2 = d2; bestClearX = nx; bestClearZ = nz; }
+                } else if (d2 < bestAnyD2) {
+                  bestAnyD2 = d2; bestAnyX = nx; bestAnyZ = nz;
+                }
+              }
+            }
+            if (bestClearD2 < 1e9) break;
+          }
+          if (bestClearD2 < 1e9) { tx = bestClearX; tz = bestClearZ; flowUsed = true; }
+          else if (bestAnyD2 < 1e9) { tx = bestAnyX; tz = bestAnyZ; flowUsed = true; }
         }
       }
-      if (nxt) {
-        const nxt2 = navNext.get(`${nxt.x},${nxt.z}`);
-        tx = nxt2 ? (nxt.x + nxt2.x) * 0.5 : nxt.x;
-        tz = nxt2 ? (nxt.z + nxt2.z) * 0.5 : nxt.z;
-      } else {
-        if (hasBarricades && !D.flyer && !e.navFallbackT) {
-          tx = S.layout.goal.x; tz = S.layout.goal.z;
-        } else {
-          let A = e.wp > 0 ? path[e.wp - 1] : e.start, B = path[e.wp];
-          let abx = B.x - A.x, abz = B.z - A.z, L2 = abx * abx + abz * abz || 1;
-          let tt = ((e.x - A.x) * abx + (e.z - A.z) * abz) / L2;
-          if (e.wp < last && (tt > 0.94 || Math.hypot(B.x - e.x, B.z - e.z) < 1.8 || Math.hypot(path[e.wp + 1].x - e.x, path[e.wp + 1].z - e.z) < Math.hypot(B.x - e.x, B.z - e.z))) {
-            e.wp++; A = B; B = path[e.wp];
-            abx = B.x - A.x; abz = B.z - A.z; L2 = abx * abx + abz * abz || 1;
-            tt = ((e.x - A.x) * abx + (e.z - A.z) * abz) / L2;
-          }
-          const la = Math.min(1, Math.max(0, tt) + 2.5 / Math.sqrt(L2));
-          tx = e.wp === last && la >= 1 ? B.x : A.x + abx * la; tz = e.wp === last && la >= 1 ? B.z : A.z + abz * la;
+      if (!flowUsed) {
+        let A = e.wp > 0 ? path[e.wp - 1] : e.start, B = path[e.wp];
+        let abx = B.x - A.x, abz = B.z - A.z, L2 = abx * abx + abz * abz || 1;
+        let tt = ((e.x - A.x) * abx + (e.z - A.z) * abz) / L2;
+        if (e.wp < last && (tt > 0.94 || Math.hypot(B.x - e.x, B.z - e.z) < 1.8 || Math.hypot(path[e.wp + 1].x - e.x, path[e.wp + 1].z - e.z) < Math.hypot(B.x - e.x, B.z - e.z))) {
+          e.wp++; A = B; B = path[e.wp];
+          abx = B.x - A.x; abz = B.z - A.z; L2 = abx * abx + abz * abz || 1;
+          tt = ((e.x - A.x) * abx + (e.z - A.z) * abz) / L2;
         }
+        const lookAhead = Math.min(1, Math.max(0, tt) + 2.5 / Math.sqrt(L2));
+        tx = e.wp === last && lookAhead >= 1 ? B.x : A.x + abx * lookAhead; tz = e.wp === last && lookAhead >= 1 ? B.z : A.z + abz * lookAhead;
       }
       // ---- enemies randomly choose to use nearby purple warp portals
       if (!D.boss && e.warpCd <= 0 && S.layout.portals && S.layout.portals.length) {
@@ -1519,6 +1554,7 @@ export function createSim({ seed = 4207, classic = false, gen = false, perks = n
         }
       }
       if (e.elite) speed *= e.type === 'mower' ? 1.25 : e.type === 'gull' ? 1.2 : 1.1;
+      if (S.layout.blueprint?.rule === 'tideCycle' && Math.floor(S.t / 16) % 2 === 1) speed *= 1.18;
       if (e.diving) speed *= 1.45;
       if (chewingTrap) speed *= 0.15;
       if (Math.hypot(GOAL.x - e.x, GOAL.z - e.z) < 14) speed *= 1.15; // aggressive surge near the fridge
@@ -1587,7 +1623,7 @@ export function createSim({ seed = 4207, classic = false, gen = false, perks = n
         let ux = dx / dist, uz = dz / dist;
         if (e.avoidCd <= 0) { e.avoidCd = 0.1; avoidFloorTraps(e, D, ux, uz, speed); }
         if (e.sideT > 0) { ux += e.sideX * 0.9; uz += e.sideZ * 0.9; const l = Math.hypot(ux, uz) || 1; ux /= l; uz /= l; }
-        if (e.stuckT > 0.35) {
+        if (!flowUsed && e.stuckT > 0.35) {
           // steer tangentially around whatever wall/corner/crowd is blocking us, avoiding pits
           let sx = -uz * e.unstickSide, sz = ux * e.unstickSide;
           if (heightAt(e.x + sx * 1.3, e.z + sz * 1.3, e.y + 1) < -0.5 && heightAt(e.x - sx * 1.3, e.z - sz * 1.3, e.y + 1) >= -0.5) {
@@ -1635,7 +1671,7 @@ export function createSim({ seed = 4207, classic = false, gen = false, perks = n
         const ceil = ceilingAt(e.x, e.z, Math.min(e.y, fl + 0.5));
         if (ceil < 1e8 && e.y + D.height * 0.5 < ceil + 0.25) maxFlyY = Math.min(maxFlyY, ceil - D.height - 0.14);
         if (maxFlyY < minFlyY) maxFlyY = minFlyY;
-        if (e.stuckT > 0.45) targetY = Math.max(targetY, fl + 3.8); // lift over blocking walls
+        if (e.stuckT > 0.45) targetY = Math.max(targetY, fl + 5.2); // lift over blocking walls
         targetY = clamp(targetY, minFlyY, maxFlyY);
         e.vy += (targetY - e.y) * 9 * h - e.vy * 4 * h;
         e.y = clamp(e.y + e.vy * h, minFlyY, maxFlyY);
@@ -1650,8 +1686,10 @@ export function createSim({ seed = 4207, classic = false, gen = false, perks = n
         else e.stuckT = Math.max(0, e.stuckT - h * 2);
         e.lastX = e.x; e.lastZ = e.z;
         if (e.stuckT > 1.2) {
-          e.unstickSide *= -1; e.wp = Math.min(last, e.wp + 1); e.stuckT = 0.4;
-          e.vy = Math.max(e.vy, 4.5);
+          e.unstickSide *= -1;
+          if (e.wp < last && (e.y > 4.5 || hasClearLine(e.x, e.y, e.z, path[e.wp + 1].x, path[e.wp + 1].z))) e.wp++;
+          e.stuckT = 0.4;
+          e.vy = Math.max(e.vy, 5.5);
         }
         e.onGround = false;
         if ((e.type === 'magpie' || e.type === 'kea') && !P.dead && Math.hypot(P.x - e.x, P.z - e.z) < 1.5 && Math.abs(P.y + 1.3 - e.y) < 1.3 && e.chewCd <= 0) {
@@ -1706,14 +1744,15 @@ export function createSim({ seed = 4207, classic = false, gen = false, perks = n
         if (e.stunT <= 0 && (moved < 0.35 * h || (bonk && e.onGround) || (!e.forced && !D.ute && e.stuckT > 0.2 && prog < 0.15 * speed * h))) e.stuckT += h * (bonk ? 2 : 1);
         else e.stuckT = Math.max(0, e.stuckT - h * 2);
         e.lastX = e.x; e.lastZ = e.z;
-        if (e.stuckT > 1.2 && !D.flyer && !e.forced) e.navFallbackT = 3.5;
+        if (e.stuckT > 0.8 && !D.flyer && !e.forced) e.useNav = true;
         if (e.stuckT > 0.85 && e.stunT <= 0 && e.onGround && !e.onWet) {
           e.vy = 5.4; e.onGround = false;
         }
         if (e.stuckT > 1.2 && e.stuckT < 1.3) e.unstickSide *= -1;
         if (e.stuckT > 2.2) {
           e.unstickSide *= -1;
-          e.wp = Math.min(last, e.wp + 1);
+          if (!D.flyer && !e.forced) e.useNav = true;
+          if (e.wp < last && hasClearLine(e.x, e.y, e.z, path[e.wp + 1].x, path[e.wp + 1].z)) e.wp++;
           e.stuckT = 0.4;
           const sx = dist > 0.01 ? -(dz / dist) * e.unstickSide : e.unstickSide;
           const sz = dist > 0.01 ? (dx / dist) * e.unstickSide : 0;
@@ -2335,11 +2374,11 @@ export function createSim({ seed = 4207, classic = false, gen = false, perks = n
     setLevelBoxes(S.layout.boxes);
     rebuildNav();
     S.fridge = Math.min(S.fridgeMax, S.fridge + ECONOMY.restock);
-    S.phase = 'build'; S.buildT = ECONOMY.levelBuild;
+    S.phase = 'build'; S.buildT = S.layout.blueprint?.buildTimer ?? ECONOMY.levelBuild;
     planWave();
     respawnPlayer(null);
     S.player.yaw = S.player.prevYaw = S.layout.playerSpawn.yaw;
-    ev('levelStart', { level: S.level, name: S.layout.name, refund });
+    ev('levelStart', { level: S.level, name: S.layout.name, intro: S.layout.blueprint?.intro || '', refund });
     offerBoons();
   }
 
@@ -2347,7 +2386,7 @@ export function createSim({ seed = 4207, classic = false, gen = false, perks = n
   function planWave() {
     const d = waveDifficulty(S.level, S.wave);
     const totalW = wavesInLevel(S.level, S.mode);
-    S.nextWave = waveFor(d, mulberry32((S.layout.seed * 31 + d * 977) | 0), S.mode === 'endless' ? S.wave % 5 === 4 : S.wave === totalW - 1);
+    S.nextWave = waveFor(d, mulberry32((S.layout.seed * 31 + d * 977) | 0), S.mode === 'endless' ? S.wave % 5 === 4 : S.wave === totalW - 1, S.level, S.wave);
     S.waveDef = S.nextWave;
   }
 

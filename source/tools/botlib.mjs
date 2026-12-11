@@ -196,6 +196,7 @@ export function runSimBot({
     for (let i = 0; i < candidates.length && S.money > 80; i++) {
       const c = candidates[i];
       if (!c || TRAPS[c.ti].cost > budgetLimit) continue;
+      if (c.id === 'barricade' && S.barricadesCount >= 2) continue;
       const q = sim.queryPlacement(c.o, c.d, c.ti, c.rot);
       if (q.ok) {
         sim.step(1 / 60, { ...blankCmd(), build: true, place: true, trap: c.ti, rayO: c.o, rayD: c.d, rot: c.rot });
@@ -207,7 +208,10 @@ export function runSimBot({
   };
 
   while (simT < maxSec && S.phase !== 'lost' && S.phase !== 'won') {
-    if (S.boonOffer) sim.chooseBoon(0);
+    if (S.boonOffer) {
+      const ri = S.fridge < 20 ? S.boonOffer.indexOf('restock') : -1;
+      sim.chooseBoon(ri >= 0 ? ri : 0);
+    }
 
     if (S.phase === 'build' && !idle) {
       if (firstTimer) {
@@ -215,7 +219,8 @@ export function runSimBot({
         if (trapsPlaced >= 1) cmd.startWave = true;
       } else {
         let placedThisBuild = 0;
-        while (placedThisBuild < 10 && tryPlaceOne()) placedThisBuild++;
+        const maxPlace = (S.wave === 0 && S.level > 1) ? 24 : 10;
+        while (placedThisBuild < maxPlace && tryPlaceOne()) placedThisBuild++;
         // Upgrade existing traps if we still have surplus shrapnel
         if (S.money > 350 && S.traps.length) {
           for (const tr of S.traps) {

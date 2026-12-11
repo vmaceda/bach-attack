@@ -419,7 +419,7 @@ export function createView({ scene, camera, fx, audio, hud, onFridgeSteal }) {
   // ---- BAZZA: athletic stride, forward articulated arms, & funny Kiwi hero idles
   const BZ = { lastYaw: 0, lastSp: 0, lastVy: 0, walkPh: 0, sw: 0, headX: 0, headZ: 0, headVX: 0, headVZ: 0, idleT: 0, idleSlot: -1, antic: -1, idlePhaseT: 0, smokeCd: 0, gumPopped: false, chat: 4 };
   const BAZZA_IDLE = ['Cold ones are safe with me.', 'Shreddin\' the bach, bro!', 'Come at me, seagulls!', 'Ready when you are, mate.', 'Just warming up the guns.', 'Chur, send \'em!'];
-  const BAZZA_HYPE = ['CHUR!', 'Sweet as, bro!', 'Hard out!', 'Too easy!', 'Mean as!', 'Yeah the boys!', 'Ka pai!', 'Get wrecked!', 'Oi oi oi!', 'She\'ll be right!'];
+  const BAZZA_HYPE = ['CHUR!', 'Sweet as, bro!', 'Hard out!', 'Too easy!', 'Mean as!', 'Yeah the boys!', 'Ka pai!', 'Get wrecked!', 'Chur bro!', 'She\'ll be right!'];
   const BAZZA_HURT = ['OI!', 'Aw, mate!', 'Me mullet!', 'Not the face!', 'Rude!', 'Ow, ya egg!'];
   const BAZZA_JUMP = ['Hup!', 'Wheee!', 'Look at me go!', 'Yeehaa!'];
   let lastSpeech = 0, killChain = 0, killChainT = 0;
@@ -553,8 +553,8 @@ export function createView({ scene, camera, fx, audio, hud, onFridgeSteal }) {
     if (antic !== BZ.antic) {
       BZ.antic = antic;
       if (antic >= 0 && !callIn) {
-        if (antic === 4) bazzaSay(['Quick smoko break, bro.', 'Chur, herbal Kiwi calm.', 'Just sparkin\' one up.'], true);
-        else if (antic === 5) bazzaSay(['Check out this bubble, mate!', 'Hubba hubba!', 'Sweet as, bro!'], true);
+        if (antic === 4) bazzaSay(['Quick smoko break, bro.', 'Chur, sweet as Kiwi calm.', 'Just sparkin\' one up.'], true);
+        else if (antic === 5) bazzaSay(['Check out this bubble, mate!', 'Choice as, bro!', 'Sweet as, bro!'], true);
         else bazzaSay(BAZZA_IDLE, true);
       }
     }
@@ -705,8 +705,8 @@ export function createView({ scene, camera, fx, audio, hud, onFridgeSteal }) {
     gull: ['MINE!', 'Indeed. MINE.', 'Cheers for the tinny, old sport', 'Hot chips? Splendid. MINE.', 'One does love a bach fridge', 'Squawk off, bro', 'Monocle says: MINE.'],
     magpie: ['SWOOPING SEASON!', 'SHINY!', 'EYES UP, BRO!', 'CHUR FROM ABOVE!'],
     shaman: ['KAWHAKI SPIRITS!', 'UNBREAKABLE, BRO!', 'POUNAMU SHIELD!', 'CAN\'T TOUCH THE SQUAD!'],
-    possum: ['Heh heh heh', 'Yoink!', 'Into the swag!', 'Nice stuff ya got there', 'Don\'t mind me...', 'Mine now, bro', 'Is that a pie? IN THE SACK'],
-    raider: ['CHUR BRO, WATCH OUT!', 'OUTTA THE WAY, PIE RUN!', 'YEAH NAH, BRAKES ARE COOKED!', 'GIZ US A DURRY!'],
+    possum: ['Heh heh heh', 'Yoink!', 'Into the chilly bin!', 'Nice stuff ya got there', 'Don\'t mind me...', 'Mine now, bro', 'Is that a pie? IN THE SACK'],
+    raider: ['CHUR BRO, WATCH OUT!', 'OUTTA THE WAY, PIE RUN!', 'YEAH NAH, BRAKES ARE COOKED!', 'GIZ A SMOKO!'],
     mower: ['I AM THE GRIM CUTTER', 'YOUR LAWN IS MINE', 'MOW... THEM... ALL', 'LAWN AND ORDER!', 'BOW BEFORE THE BLADES', 'NO BLADE OF GRASS IS SAFE'],
     pukeko: ['KEEE-AWK!!', 'NICE VEST, BRO!', 'PARKOUR!!', 'SHINY TINNIES!'],
     hedgehog: ['SONIC MODE!', 'CAN\'T TOUCH THIS!', 'PINBALL TIME!', 'PRICKLY AS!'],
@@ -1429,13 +1429,13 @@ export function createView({ scene, camera, fx, audio, hud, onFridgeSteal }) {
           fx.emit(S.layout.goal.x, 1.5, S.layout.goal.z + 1, 18, { color: ['#ffd21f', '#ffffff', '#7fe3ff'], speed: 5, up: 3, life: 0.9, size: 0.22, gravity: 8 });
           break;
         }
-        case 'waveStart': audio.play('horn'); hud.banner(`WAVE ${e.wave + 1}: ${e.name.toUpperCase()}`, e.mutator ? `⚡ ${e.mutator.name} — ${e.mutator.desc}` : 'Here they come — chuck another snag on!', e.mutator ? e.mutator.color : '#ffd21f'); break;
+        case 'waveStart': audio.play('horn'); hud.banner(`WAVE ${e.wave + 1}: ${e.name.toUpperCase()}`, e.mutator ? `⚡ ${e.mutator.name} — ${e.mutator.desc}` : 'Here they come — chuck another sausage on!', e.mutator ? e.mutator.color : '#ffd21f'); break;
         case 'levelClear': audio.play('win'); hud.banner(`LEVEL ${e.level} SORTED!`, 'Chucking the traps in the ute — new bach incoming…', '#4dff7a'); break;
-        case 'levelStart': audio.play('horn'); hud.banner(`LEVEL ${e.level}`, `${e.name}${S.layout.forks ? ' · watch the forks — they\'ll take the other path' : ''}`, '#ffd21f'); hud.toast(`Traps refunded: +${e.refund} shrapnel · fridge restocked from the dairy`); break;
+        case 'levelStart': audio.play('horn'); hud.banner(`LEVEL ${e.level}: ${e.name}`, e.intro || (S.layout.forks ? 'Watch the forks — they\'ll take the scenic tiki tour!' : 'Hold the deck and guard the cold ones!'), '#ffd21f'); hud.toast(`Traps refunded: +${e.refund} shrapnel · fridge restocked from the dairy`); break;
         case 'waveClear': audio.play('clear'); hud.banner('WAVE CLEARED — CHUR!', `+${e.bonus} shrapnel · build up, then press G`, '#4dff7a'); break;
         case 'playerHurt': hud.hurt(); audio.play('hurt', null, 0.1); if (Math.random() < 0.5) bazzaSay(BAZZA_HURT); cam.shake = Math.max(cam.shake, 0.08); break;
         case 'playerDead': {
-          hud.toast('Do you still have that Ghost Chip Bro Respawning…', 'deny');
+          hud.toast('Do you still have that Ghost Chip Bro — Respawning…', 'deny');
           ghostActive = true; ghostT = 0; ghostBaseY = Math.max(-0.5, S.player.y + 0.35); ghostYaw = S.player.yaw;
           bazzaGhost.position.set(S.player.x, ghostBaseY, S.player.z);
           bazzaGhost.rotation.y = ghostYaw;

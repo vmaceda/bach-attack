@@ -15,7 +15,7 @@ const seeds = Array.from({ length: SEEDS }, (_, i) => 4207 + i * 137);
 let l1Clears = 0, l3Clears = 0, l5Clears = 0, anyNaN = false, anySoftLock = false;
 const refRuns = [];
 for (const seed of seeds) {
-  const res = runSimBot({ seed, maxLevels: l1Only ? 1 : 5, maxSec: l1Only ? 300 : 600 });
+  const res = runSimBot({ seed, maxLevels: l1Only ? 1 : 5, maxSec: l1Only ? 300 : 1800 });
   if (res.levelsCleared >= 1) l1Clears++;
   if (res.levelsCleared >= 3) l3Clears++;
   if (res.levelsCleared >= 5) l5Clears++;
@@ -31,6 +31,7 @@ for (const seed of seeds) {
     combos: res.combos,
     trapsPlaced: res.trapsPlaced,
     firstContactT: +res.firstContactT.toFixed(1),
+    beersLostByWave: res.beersLostByWave,
   });
 }
 

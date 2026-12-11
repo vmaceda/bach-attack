@@ -1,8 +1,9 @@
 {
-  "iteration": 1,
+  "iteration": 2,
   "step": "complete",
   "scores": {
-    "iter-1": { "C1": 6, "C2": 3, "C3": 5, "C4": 3, "C5": 5, "C6": 4, "C7": 5, "total": 45.0 }
+    "iter-1": { "C1": 6, "C2": 3, "C3": 5, "C4": 3, "C5": 5, "C6": 4, "C7": 5, "total": 45.0 },
+    "iter-2": { "C1": 8, "C2": 7, "C3": 8, "C4": 7, "C5": 7, "C6": 6, "C7": 6, "total": 71.0 }
   },
   "gates": {
     "G1": true,
@@ -13,7 +14,7 @@
     "G6": true,
     "G7": true
   },
-  "openDefects": ["D1", "D2", "D3", "D4", "D5", "D6", "D7", "D8"],
-  "bestTag": "iter-1",
-  "notes": "Iteration 1 complete: compact random L1, G4 90%, navNext wall-stuck fix, 48px icons (100% blind test), 3-step onboarding, pest-door beacon, trap unlocks, synced README."
+  "openDefects": ["D2", "D6", "D7", "D8", "pose-fridge-framing", "mobile-key-copy", "sky-exposure"],
+  "bestTag": "iter-2",
+  "notes": "Iteration 2 complete: L1-L8 LEVEL_BLUEPRINTS, permanent e.useNav + navDist=0 fix (0 soft-locks across 20 seeds), G4 curve (L1 90%, L3 70%, L5 40%), Kiwi voice & commentator en-NZ fallback, zero HUD overlap on 1080p/720p/mobile, Council median 71.0 / 100."
 }
