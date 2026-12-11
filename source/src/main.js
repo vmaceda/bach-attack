@@ -72,16 +72,30 @@ const gamepad = createGamepad({ input, hud, getState: () => state, getBuild: () 
 if (params.get('drag')) input.forceMode('drag');
 
 commentator.setMuted(audio.muted);
+commentator.setVolume(audio.sfxVolume);
 const ctl = { yaw: sim.state.layout.playerSpawn.yaw, pitch: 12, build: false, trap: 0, rot: 0 };
 let invertY = params.get('invy') === '1' ? true : params.get('invy') === '0' ? false : (() => { try { return localStorage.getItem('bach.invY') === '1'; } catch { return false; } })();
-function toggleInvertY() { invertY = !invertY; try { localStorage.setItem('bach.invY', invertY ? '1' : '0'); } catch {} hud.toast(invertY ? 'Invert Y-Axis: On' : 'Invert Y-Axis: Off'); }
 const SENS_STEPS = [0.5, 1.0, 1.5, 2.0];
-let sensScale = (() => { try { const v = +localStorage.getItem('bach.sens'); return SENS_STEPS.includes(v) ? v : 1.0; } catch { return 1.0; } })();
+let sensScale = (() => { try { const v = parseFloat(localStorage.getItem('bach.sens')); return Number.isFinite(v) && v >= 0.4 && v <= 2.5 ? v : 1.0; } catch { return 1.0; } })();
+let fovSetting = (() => { try { const v = parseFloat(localStorage.getItem('bach.fov')); return Number.isFinite(v) && v >= 55 && v <= 90 ? v : CAMERA.fov; } catch { return CAMERA.fov; } })();
+function applyFov(v) {
+  fovSetting = Math.max(55, Math.min(90, Math.round(v)));
+  try { localStorage.setItem('bach.fov', String(fovSetting)); } catch {}
+  camera.userData.userFov = fovSetting;
+  const aspect = Math.max(1, window.innerWidth) / Math.max(1, window.innerHeight);
+  camera.userData.baseFov = aspect < 1 ? fovSetting / Math.max(0.66, Math.sqrt(aspect)) : fovSetting;
+  camera.fov = camera.userData.baseFov;
+  camera.updateProjectionMatrix();
+}
+applyFov(fovSetting);
+function toggleInvertY() { invertY = !invertY; try { localStorage.setItem('bach.invY', invertY ? '1' : '0'); } catch {} hud.syncSettings({ invertY }); hud.toast(invertY ? 'Invert Y-Axis: On' : 'Invert Y-Axis: Off'); }
 function cycleSens() {
   sensScale = SENS_STEPS[(SENS_STEPS.indexOf(sensScale) + 1) % SENS_STEPS.length];
   try { localStorage.setItem('bach.sens', String(sensScale)); } catch {}
+  hud.syncSettings({ sensScale });
   hud.toast(`Mouse Sensitivity: ${sensScale.toFixed(1)}×`);
 }
+hud.syncSettings({ sensScale, invertY, fov: fovSetting, sfxVol: audio.sfxVolume, musicVol: audio.musicVolume });
 let restartAt = 0;
 let cmd = blankCmd();
 let state = 'title', overTimer = 0, place = null;
@@ -111,7 +125,7 @@ function startGame() {
   setState('playing');
   if (touch.enabled && fullscreen.landscape && fullscreen.supported && !fullscreen.active) fullscreen.enter();
   input.requestLock();
-  hud.banner('BUILD YOUR DEFENCES', 'Protect the beer fridge · B or 1–9 to place traps · G to send wave 1', '#ffd21f');
+  hud.banner('BUILD YOUR DEFENCES', touch.enabled ? 'Tap [X BUILD] to place traps · Tap SEND WAVE when ready' : 'Protect the beer fridge · B or 1–9 to place traps · G to send wave 1', '#ffd21f');
 }
 function pause() {
   if (state !== 'playing') return;
@@ -140,7 +154,7 @@ function startMode(mode) {
   if (touch.enabled && fullscreen.landscape && fullscreen.supported && !fullscreen.active) fullscreen.enter();
   input.requestLock();
   if (mode === 'daily') hud.banner(`DAILY CHALLENGE · ${dateKey()}`, 'Same maze for everyone today — one shot at glory!', '#3fd0ff');
-  else if (mode === 'endless') hud.banner('ENDLESS SURVIVAL', 'Waves never stop — dairy restocks every 10 waves!', '#ffd21f');
+  else if (mode === 'endless') hud.banner('ENDLESS SURVIVAL', 'Waves never stop — dairy restocks every 5 waves!', '#ffd21f');
   else hud.banner('BUILD YOUR DEFENCES', 'Press B or 1–9 to place traps · G to send the first wave', '#ffd21f');
 }
 function pickBoon(idx) {
@@ -163,7 +177,7 @@ function restart() {
   setState('playing');
   if (touch.enabled && fullscreen.landscape && fullscreen.supported && !fullscreen.active) fullscreen.enter();
   input.requestLock();
-  hud.banner('BUILD YOUR DEFENCES', 'Press B or 1–9 to place traps · G to send the first wave', '#ffd21f');
+  hud.banner('BUILD YOUR DEFENCES', touch.enabled ? 'Tap [X BUILD] to place traps · Tap SEND WAVE when ready' : 'Press B or 1–9 to place traps · G to send the first wave', '#ffd21f');
 }
 
 input.onLockLost = (byTab) => { if (!byTab && state === 'playing') pause(); };
@@ -212,6 +226,8 @@ uiRoot.addEventListener('click', (e) => {
   else if (a === 'chips' && state === 'playing') cmd.chips = true;
   else if (a === 'workbench') { wbReturn = state; hud.renderWorkbench(meta); setState('workbench'); }
   else if (a === 'wbBack') { setState(wbReturn); }
+  else if (a === 'settings') { wbReturn = state; hud.syncSettings({ sensScale, invertY, fov: fovSetting, sfxVol: audio.sfxVolume, musicVol: audio.musicVolume }); setState('settings'); }
+  else if (a === 'setBack') { setState(wbReturn); }
   else if (a === 'nextLevel' && state === 'levelClear') { sim.setPerks(meta.perks); sim.nextLevel(); setState('playing'); input.requestLock(); }
   else if (a === 'buyPerk') {
     const pid = b.dataset.perk, P = WORKBENCH_PERKS.find((x) => x.id === pid);
@@ -221,6 +237,30 @@ uiRoot.addEventListener('click', (e) => {
       sim.setPerks(meta.perks); hud.renderWorkbench(meta); hud.renderTitle(meta);
       audio.init(); audio.play('combo', rank + 1, 0.05);
     }
+  }
+});
+
+uiRoot.addEventListener('input', (e) => {
+  const inp = e.target.closest('[data-set]');
+  if (!inp) return;
+  const k = inp.dataset.set, v = parseFloat(inp.value);
+  if (!Number.isFinite(v)) return;
+  if (k === 'sens') {
+    sensScale = Math.max(0.4, Math.min(2.5, v));
+    try { localStorage.setItem('bach.sens', String(sensScale)); } catch {}
+    hud.syncSettings({ sensScale });
+  } else if (k === 'fov') {
+    applyFov(v);
+    hud.syncSettings({ fov: fovSetting });
+  } else if (k === 'sfxVol') {
+    audio.init();
+    const s = audio.setSfxVolume(v / 100);
+    commentator.setVolume(s);
+    hud.syncSettings({ sfxVol: s });
+  } else if (k === 'musicVol') {
+    audio.init();
+    const m = audio.setMusicVolume(v / 100);
+    hud.syncSettings({ musicVol: m });
   }
 });
 
@@ -252,6 +292,7 @@ function handleKeys(inp) {
   if (state === 'records') { if (p.has('Escape')) setState(wbReturn); return; }
   if (state === 'levelClear') { if (p.has('Enter') || p.has('NumpadEnter')) { sim.setPerks(meta.perks); sim.nextLevel(); setState('playing'); input.requestLock(); } return; }
   if (state === 'workbench') { if (p.has('Escape')) setState(wbReturn); return; }
+  if (state === 'settings') { if (p.has('Escape')) setState(wbReturn); return; }
   if (state === 'paused') { if (p.has('KeyP') || p.has('Escape')) resume(); return; }
   if (state === 'title') { if (p.has('Enter')) startGame(); return; }
   // playing
@@ -344,7 +385,7 @@ function frame(dt) {
   if (overTimer > 0) { overTimer -= dt; if (overTimer <= 0 && state === 'playing') { setState('over'); if (document.pointerLockElement) input.releaseLock(); } }
 
   view.update(dt, S, ctl, place, alpha);
-  if (state === 'title') view.titleCamera(dt); else view.updateCamera(dt, S, ctl, alpha);
+  if (state === 'title') view.titleCamera(dt, S); else view.updateCamera(dt, S, ctl, alpha);
   if (params.get('cam')) { const c = params.get('cam').split(',').map(Number); camera.position.set(c[0], c[1], c[2]); camera.lookAt(c[3], c[4], c[5]); }
   gfx.update(dt, S);
   fx.update(dt, S, camera);

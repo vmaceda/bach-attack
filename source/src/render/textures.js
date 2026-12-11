@@ -86,86 +86,97 @@ export const TEX = {
     const t = new CanvasTexture(c); t.wrapS = t.wrapT = RepeatWrapping; t.colorSpace = NoColorSpace;
     cache.set('waterN', t); return t;
   },
-  grass: () => make('grass', 256, (g, s) => {
+  grass: () => make('grass', 512, (g, s) => {
     g.fillStyle = '#5f9a3a'; g.fillRect(0, 0, s, s);
-    // subtle mown backyard lawn stripes
-    for (let i = 0; i < 4; i++) {
-      g.fillStyle = i % 2 ? 'rgba(255,255,220,0.06)' : 'rgba(20,55,15,0.07)';
-      g.fillRect(i * (s / 4), 0, s / 4, s);
+    // subtle macro grass mottling & mown backyard stripes
+    for (let i = 0; i < 6; i++) {
+      g.fillStyle = i % 2 ? 'rgba(255,255,220,0.05)' : 'rgba(20,55,15,0.06)';
+      g.fillRect(i * (s / 6), 0, s / 6, s);
     }
-    speckle(g, s, 2600, ['#6fae43', '#4f8a30', '#7dbb4c', '#578f35', '#8cc35a'], 1, 3);
-    g.strokeStyle = 'rgba(40,80,20,0.38)';
-    for (let i = 0; i < 800; i++) { const x = rnd() * s, y = rnd() * s; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (rnd() - 0.5) * 3, y - 2 - rnd() * 5); g.stroke(); }
-    speckle(g, s, 40, ['#f3f1d9', '#ffe36b', '#ffffff'], 2, 3); // daisies / buttercups
+    for (let i = 0; i < 28; i++) {
+      g.fillStyle = i % 2 ? 'rgba(42,88,24,0.14)' : 'rgba(135,192,78,0.12)';
+      g.beginPath(); g.ellipse(rnd() * s, rnd() * s, 18 + rnd() * 44, 14 + rnd() * 34, rnd() * 3, 0, 7); g.fill();
+    }
+    speckle(g, s, 6800, ['#6fae43', '#4f8a30', '#7dbb4c', '#578f35', '#8cc35a'], 1, 3);
+    g.strokeStyle = 'rgba(40,80,20,0.36)';
+    for (let i = 0; i < 2200; i++) { const x = rnd() * s, y = rnd() * s; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (rnd() - 0.5) * 4, y - 3 - rnd() * 6); g.stroke(); }
+    speckle(g, s, 85, ['#f3f1d9', '#ffe36b', '#ffffff'], 2, 3); // daisies / buttercups
   }),
-  dirt: () => make('dirt', 256, (g, s) => {
+  dirt: () => make('dirt', 512, (g, s) => {
     g.fillStyle = '#6b4a2e'; g.fillRect(0, 0, s, s);
-    speckle(g, s, 2500, ['#5a3d24', '#7a5634', '#4a321d', '#866142'], 1, 4);
-    for (let y = 0; y < s; y += 18 + rnd() * 10) { g.fillStyle = 'rgba(40,25,10,0.25)'; g.fillRect(0, y, s, 3 + rnd() * 4); }
+    for (let i = 0; i < 18; i++) {
+      g.fillStyle = i % 2 ? 'rgba(40,24,10,0.16)' : 'rgba(138,102,68,0.14)';
+      g.beginPath(); g.ellipse(rnd() * s, rnd() * s, 20 + rnd() * 40, 12 + rnd() * 26, rnd() * 3, 0, 7); g.fill();
+    }
+    speckle(g, s, 6500, ['#5a3d24', '#7a5634', '#4a321d', '#866142'], 1, 4);
+    for (let y = 0; y < s; y += 22 + rnd() * 14) { g.fillStyle = 'rgba(40,25,10,0.22)'; g.fillRect(0, y, s, 3 + rnd() * 5); }
   }),
-  compost: () => make('compost', 256, (g, s) => {
+  compost: () => make('compost', 512, (g, s) => {
     g.fillStyle = '#3d2a17'; g.fillRect(0, 0, s, s);
-    speckle(g, s, 2500, ['#2d1e0f', '#523920', '#4b3a1a', '#6b5a2a'], 2, 6);
-    speckle(g, s, 140, ['#c9a227', '#8a9a3a', '#d77a2a', '#e8e0c8'], 3, 7); // banana peels, grass clippings, eggshell
+    speckle(g, s, 6500, ['#2d1e0f', '#523920', '#4b3a1a', '#6b5a2a'], 2, 6);
+    speckle(g, s, 280, ['#c9a227', '#8a9a3a', '#d77a2a', '#e8e0c8'], 3, 7); // banana peels, grass clippings, eggshell
   }),
-  planks: () => make('planks', 256, (g, s) => {
-    const n = 8, w = s / n;
+  planks: () => make('planks', 512, (g, s) => {
+    const n = 10, w = s / n;
     for (let i = 0; i < n; i++) {
-      const base = 120 + rnd() * 40;
+      const base = 114 + rnd() * 46;
       g.fillStyle = `rgb(${base + 40},${base * 0.72 + 10},${base * 0.45})`; g.fillRect(i * w, 0, w, s);
       g.strokeStyle = 'rgba(60,35,15,0.22)';
-      for (let k = 0; k < 14; k++) { const x = i * w + rnd() * w; g.beginPath(); g.moveTo(x, 0); g.bezierCurveTo(x + 3, s * 0.3, x - 3, s * 0.6, x + 1, s); g.stroke(); }
+      for (let k = 0; k < 20; k++) { const x = i * w + rnd() * w; g.beginPath(); g.moveTo(x, 0); g.bezierCurveTo(x + 4, s * 0.3, x - 4, s * 0.6, x + 2, s); g.stroke(); }
+      // subtle wood knot macro detail
+      if (rnd() < 0.7) { g.fillStyle = 'rgba(48,26,10,0.24)'; g.beginPath(); g.ellipse(i * w + w * (0.25 + rnd() * 0.5), rnd() * s, 4, 9, 0.1, 0, 7); g.fill(); }
       g.fillStyle = 'rgba(255,235,200,0.16)'; g.fillRect(i * w + 2, 0, 2, s); // sunlit plank bevel edge
       g.fillStyle = 'rgba(30,18,8,0.78)'; g.fillRect(i * w, 0, 2, s);
       const cut = rnd() * s; g.fillRect(i * w, cut, w, 2);
-      g.fillStyle = 'rgba(40,40,40,0.8)'; g.fillRect(i * w + 4, cut + 6, 2, 2); g.fillRect(i * w + w - 6, cut + 6, 2, 2);
+      g.fillStyle = 'rgba(40,40,40,0.8)'; g.fillRect(i * w + 5, cut + 7, 3, 3); g.fillRect(i * w + w - 8, cut + 7, 3, 3);
     }
   }),
-  weatherboard: (col = '#e9dfb8') => make('wb' + col, 256, (g, s) => {
+  weatherboard: (col = '#e9dfb8') => make('wb' + col, 512, (g, s) => {
     g.fillStyle = col; g.fillRect(0, 0, s, s);
-    const n = 10, h = s / n;
+    const n = 12, h = s / n;
     for (let i = 0; i < n; i++) {
       const gr = g.createLinearGradient(0, i * h, 0, (i + 1) * h);
-      gr.addColorStop(0, 'rgba(255,255,255,0.18)'); gr.addColorStop(0.85, 'rgba(0,0,0,0.05)'); gr.addColorStop(1, 'rgba(0,0,0,0.35)');
+      gr.addColorStop(0, 'rgba(255,255,255,0.18)'); gr.addColorStop(0.85, 'rgba(0,0,0,0.05)'); gr.addColorStop(1, 'rgba(0,0,0,0.36)');
       g.fillStyle = gr; g.fillRect(0, i * h, s, h);
     }
-    speckle(g, s, 400, ['rgba(0,0,0,0.08)', 'rgba(255,255,255,0.1)'], 1, 3);
+    speckle(g, s, 950, ['rgba(0,0,0,0.07)', 'rgba(255,255,255,0.09)'], 1, 3);
   }),
-  corrugated: (col = '#8fa3a0') => make('corr' + col, 256, (g, s) => {
+  corrugated: (col = '#8fa3a0') => make('corr' + col, 512, (g, s) => {
     g.fillStyle = col; g.fillRect(0, 0, s, s);
-    const n = 16, w = s / n;
+    const n = 20, w = s / n;
     for (let i = 0; i < n; i++) {
       const gr = g.createLinearGradient(i * w, 0, (i + 1) * w, 0);
-      gr.addColorStop(0, 'rgba(0,0,0,0.32)'); gr.addColorStop(0.45, 'rgba(255,255,255,0.3)'); gr.addColorStop(1, 'rgba(0,0,0,0.32)');
+      gr.addColorStop(0, 'rgba(0,0,0,0.32)'); gr.addColorStop(0.45, 'rgba(255,255,255,0.28)'); gr.addColorStop(1, 'rgba(0,0,0,0.32)');
       g.fillStyle = gr; g.fillRect(i * w, 0, w, s);
     }
-    speckle(g, s, 260, ['rgba(140,70,30,0.35)', 'rgba(90,50,20,0.3)'], 2, 6); // a bit of rust, it's a bach
+    speckle(g, s, 600, ['rgba(140,70,30,0.34)', 'rgba(90,50,20,0.28)'], 2, 7); // weathered bach rust
   }),
-  palings: () => make('palings', 256, (g, s) => {
-    const n = 10, w = s / n;
+  palings: () => make('palings', 512, (g, s) => {
+    const n = 12, w = s / n;
     for (let i = 0; i < n; i++) {
-      const b = 125 + rnd() * 35;
-      g.fillStyle = `rgb(${b},${b * 0.86},${b * 0.68})`; g.fillRect(i * w, 0, w - 2, s);
-      g.fillStyle = 'rgba(0,0,0,0.5)'; g.fillRect(i * w + w - 2, 0, 2, s);
-      g.strokeStyle = 'rgba(70,55,40,0.25)';
-      for (let k = 0; k < 6; k++) { const x = i * w + rnd() * w; g.beginPath(); g.moveTo(x, 0); g.lineTo(x + (rnd() - 0.5) * 4, s); g.stroke(); }
+      const b = 120 + rnd() * 42;
+      g.fillStyle = `rgb(${b},${b * 0.86},${b * 0.68})`; g.fillRect(i * w, 0, w - 3, s);
+      g.fillStyle = 'rgba(0,0,0,0.5)'; g.fillRect(i * w + w - 3, 0, 3, s);
+      g.strokeStyle = 'rgba(70,55,40,0.24)';
+      for (let k = 0; k < 10; k++) { const x = i * w + rnd() * w; g.beginPath(); g.moveTo(x, 0); g.lineTo(x + (rnd() - 0.5) * 6, s); g.stroke(); }
     }
-    g.fillStyle = 'rgba(60,45,30,0.6)'; g.fillRect(0, s * 0.18, s, 6); g.fillRect(0, s * 0.78, s, 6);
+    g.fillStyle = 'rgba(60,45,30,0.6)'; g.fillRect(0, s * 0.18, s, 9); g.fillRect(0, s * 0.78, s, 9);
   }),
-  hedge: () => make('hedge', 256, (g, s) => {
+  hedge: () => make('hedge', 512, (g, s) => {
     g.fillStyle = '#2f5a24'; g.fillRect(0, 0, s, s);
-    for (let i = 0; i < 2600; i++) {
+    for (let i = 0; i < 6400; i++) {
       const c = ['#3b6e2c', '#264a1d', '#4a8236', '#1f3d18', '#56913f'][(rnd() * 5) | 0];
-      g.fillStyle = c; g.beginPath(); g.ellipse(rnd() * s, rnd() * s, 2 + rnd() * 4, 1 + rnd() * 2, rnd() * 3, 0, 7); g.fill();
+      g.fillStyle = c; g.beginPath(); g.ellipse(rnd() * s, rnd() * s, 3 + rnd() * 5, 2 + rnd() * 3, rnd() * 3, 0, 7); g.fill();
     }
   }),
-  brick: () => make('brick', 256, (g, s) => {
+  brick: () => make('brick', 512, (g, s) => {
     g.fillStyle = '#c9c1b2'; g.fillRect(0, 0, s, s);
-    const rows = 8, bh = s / rows, bw = s / 4;
-    for (let r = 0; r < rows; r++) for (let c = -1; c < 5; c++) {
-      const x = c * bw + (r % 2 ? bw / 2 : 0), b = 140 + rnd() * 40;
-      g.fillStyle = `rgb(${b + 30},${b * 0.5},${b * 0.38})`; g.fillRect(x + 2, r * bh + 2, bw - 4, bh - 4);
+    const rows = 10, bh = s / rows, bw = s / 5;
+    for (let r = 0; r < rows; r++) for (let c = -1; c < 6; c++) {
+      const x = c * bw + (r % 2 ? bw / 2 : 0), b = 134 + rnd() * 48;
+      g.fillStyle = `rgb(${b + 30},${b * 0.5},${b * 0.38})`; g.fillRect(x + 3, r * bh + 3, bw - 6, bh - 6);
     }
+    speckle(g, s, 450, ['rgba(0,0,0,0.08)', 'rgba(255,255,255,0.06)'], 1, 3);
   }),
   sign: (lines, bg = '#ffd21f', fg = '#111', size = 256) => make('sign' + lines.join('|') + bg, size, (g, s) => {
     g.fillStyle = bg; g.fillRect(0, 0, s, s);

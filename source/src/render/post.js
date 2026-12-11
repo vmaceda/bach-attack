@@ -46,7 +46,7 @@ export function createPost(renderer, scene, camera, params) {
     gtao.blendIntensity = 0.9;
     composer.addPass(gtao);
   }
-  const bloom = new UnrealBloomPass(new Vector2(size.x, size.y), 0.28, 0.55, 0.86);
+  const bloom = new UnrealBloomPass(new Vector2(size.x, size.y), 0.22, 0.5, 1.14);
   composer.addPass(bloom);
   const grade = new ShaderPass(GradeShader);
   composer.addPass(grade);

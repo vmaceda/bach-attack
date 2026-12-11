@@ -19,7 +19,7 @@ const B = (x0, y0, z0, x1, y1, z1, kind, look) => ({ min: [x0, y0, z0], max: [x1
 
 const OWNERS = ['Uncle Dave', 'Nana', 'Big Trev', 'Aunty Shaz', 'Cousin Wayne', 'Gazza', 'Mum\'s mate Bev', 'Old Man Kev', 'Tama', 'Sharon from Work', 'The Johnsons', 'Barry\'s Ex'];
 const PLACES = ['Raglan', 'Piha', 'Ōhope', 'Taupō', 'Mangawhai', 'Kaikōura', 'Waihi Beach', 'Gisborne', 'Ōakura', 'Whitianga', 'Hot Water Beach', 'Paekākāriki', 'Matakana', 'Golden Bay', 'Te Puke', 'Whangamatā'];
-const SUFFIX = ['Bach', 'Crib', 'Holiday Shack', 'Sleepout', 'Glamping Disaster', 'Bach (Unconsented)', 'Batch'];
+const SUFFIX = ['Bach', 'Crib', 'Holiday Shack', 'Sleepout', 'Glamping Disaster', 'Bach (Unconsented)', 'Coastal Shack'];
 
 export function classicLevel() {
   const doors = [CLASSIC_DOORS.L, CLASSIC_DOORS.R].map((d) => ({ x: d.x, z: d.z }));
@@ -494,8 +494,9 @@ export function generateLevel(n, seed) {
   const biomeKey = rnd() < 0.25 ? 'sunset' : coastalPlaces.has(place) ? 'coastal' : geoPlaces.has(place) ? 'geothermal' : 'bush';
   const biome = { id: biomeKey, ...BIOMES[biomeKey] };
 
+  const ownerPoss = owner.endsWith('s') ? `${owner}'` : `${owner}'s`;
   return finish({
-    n, seed, name: bp ? `${bp.name} — ${owner}'s ${place} ${pick(SUFFIX)}` : `${owner}${owner.endsWith('s') ? '\'' : '\'s'} ${pick(SUFFIX)}, ${place}`,
+    n, seed, name: bp ? `${bp.name} — ${ownerPoss} ${place} ${pick(SUFFIX)}` : `${ownerPoss} ${pick(SUFFIX)}, ${place}`,
     blueprint: bp,
     boxes, doors, paths, routes, goal, forks: lane.filter((L) => L.branches).length,
     playerSpawn: { x: spawnPt.x, y: 0, z: spawnPt.z, yaw: 0 },

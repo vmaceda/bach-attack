@@ -29,7 +29,7 @@ export function createScene(canvas) {
   const renderer = new WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.toneMapping = ACESFilmicToneMapping; // punchy anime contrast & highlight saturation
-  renderer.toneMappingExposure = 1.02;
+  renderer.toneMappingExposure = 0.86;
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFSoftShadowMap;
@@ -82,7 +82,7 @@ export function createScene(canvas) {
     palings: tiled(TEX.palings(), 2.5, {}, { strength: 4 }), hedge: tiled(TEX.hedge(), 3, {}, { strength: 6, rough: [0.6, 0.95] }),
     brick: tiled(TEX.brick(), 2, {}, { strength: 5, invert: true, rough: [0.7, 0.95] }),
     white: std({ color: '#f3f3ef', roughness: 0.25 }), black: std({ color: '#1b1b1b', roughness: 0.6 }),
-    dark: std({ color: '#151210', roughness: 1 }), glass: new MeshPhysicalMaterial({ color: '#cfe8f2', roughness: 0.03, metalness: 0, transmission: 0, reflectivity: 0.9, clearcoat: 1, envMapIntensity: 1.6 }),
+    dark: std({ color: '#151210', roughness: 1 }), glass: new MeshPhysicalMaterial({ color: '#385e75', roughness: 0.14, metalness: 0.1, transmission: 0, reflectivity: 0.8, clearcoat: 0.9, envMapIntensity: 0.9 }),
     frame: std({ color: '#f7f7f2', roughness: 0.45 }), steel: std({ color: '#b9c2c7', metalness: 0.9, roughness: 0.28 }),
   };
   const LOOK = {
@@ -174,7 +174,7 @@ export function createScene(canvas) {
 
   // dynamic coastal time-of-day moods (indexed per level) & drifting pohutukawa petals
   const MOODS = [
-    { sunDir: [0.52, 0.72, 0.46], sunCol: '#fff0d8', sunInt: 3.6, hemiSky: '#cfe4ff', hemiGnd: '#4a5e30', fog: '#a9c9e2', turbidity: 2.2, rayleigh: 2.6 },
+    { sunDir: [0.52, 0.72, 0.46], sunCol: '#fff0d8', sunInt: 2.9, hemiSky: '#bfe0ff', hemiGnd: '#4a5e30', fog: '#86c5ec', turbidity: 1.4, rayleigh: 1.5 },
     { sunDir: [0.72, 0.34, 0.54], sunCol: '#ffcf94', sunInt: 3.4, hemiSky: '#ffd9b0', hemiGnd: '#594a28', fog: '#e4be9c', turbidity: 4.5, rayleigh: 3.4 },
     { sunDir: [-0.56, 0.62, 0.52], sunCol: '#fff7e8', sunInt: 3.5, hemiSky: '#d8eeff', hemiGnd: '#466238', fog: '#b9ddf0', turbidity: 1.8, rayleigh: 2.1 },
     { sunDir: [-0.74, 0.22, 0.48], sunCol: '#ff9658', sunInt: 2.9, hemiSky: '#8c9ed8', hemiGnd: '#3c3230', fog: '#c98d84', turbidity: 7.5, rayleigh: 4.0 },
@@ -288,6 +288,8 @@ export function createScene(canvas) {
           const wx = alongZ ? face + side * 0.03 : u, wz = alongZ ? u : face + side * 0.03;
           add(new BoxGeometry(alongZ ? 0.08 : 1.9, 1.3, alongZ ? 1.9 : 0.08), M.frame, wx, top - 1.2, wz, { cast: false });
           add(new BoxGeometry(alongZ ? 0.06 : 1.7, 1.1, alongZ ? 1.7 : 0.06), M.glass, wx + (alongZ ? side * 0.02 : 0), top - 1.2, wz + (alongZ ? 0 : side * 0.02), { cast: false });
+          add(new BoxGeometry(alongZ ? 0.09 : 1.75, 0.06, alongZ ? 1.75 : 0.09), M.frame, wx + (alongZ ? side * 0.02 : 0), top - 1.2, wz + (alongZ ? 0 : side * 0.02), { cast: false });
+          add(new BoxGeometry(alongZ ? 0.09 : 0.06, 1.15, alongZ ? 0.06 : 0.09), M.frame, wx + (alongZ ? side * 0.02 : 0), top - 1.2, wz + (alongZ ? 0 : side * 0.02), { cast: false });
         }
         if (hi === 0 && side === (cx < (A.x0 + A.x1) / 2 ? 1 : -1)) {
           const sxp = alongZ ? face + side * 0.1 : cx, szp = alongZ ? cz + 0.9 : face + side * 0.1;
@@ -364,7 +366,16 @@ export function createScene(canvas) {
       for (let i = 0; i < 6; i++) add(new CylinderGeometry(0.05, 0.05, 0.22, 6), bottleMat, F.x + dx - 0.3 + (i % 3) * 0.3, 0.55 + k * 0.46, F.z + dz - 0.12 + Math.floor(i / 3) * 0.24, { cast: false });
     }
     const X = L.extras || {};
-    if (X.couch) { const couch = std({ color: '#7c4b6e', roughness: 1 }); add(new BoxGeometry(2.4, 0.5, 0.9), couch, X.couch.x, 0.35, X.couch.z, { ry: 0.3 }); add(new BoxGeometry(2.4, 0.8, 0.25), couch, X.couch.x + 0.12, 0.75, X.couch.z + 0.4, { ry: 0.3 }); }
+    if (X.couch) {
+      const cg = new Group(); cg.position.set(X.couch.x, 0, X.couch.z); cg.rotation.y = 0.3; level.add(cg);
+      const seatMat = std({ map: TEX.swandri(), roughness: 0.92 }), accentPillow = std({ color: '#d89b32', roughness: 0.85 });
+      for (const lx of [-1.05, 1.05]) for (const lz of [-0.36, 0.36]) add(new BoxGeometry(0.12, 0.22, 0.12), M.planksDark, lx, 0.11, lz, { parent: cg, cast: false });
+      add(new BoxGeometry(2.35, 0.14, 0.92), M.planksDark, 0, 0.26, 0, { parent: cg });
+      add(new BoxGeometry(2.15, 0.24, 0.84), seatMat, 0, 0.44, -0.02, { parent: cg });
+      add(new BoxGeometry(2.35, 0.62, 0.24), seatMat, 0, 0.68, 0.36, { parent: cg });
+      for (const sx of [-1.08, 1.08]) add(new BoxGeometry(0.18, 0.44, 0.9), M.planksDark, sx, 0.5, 0, { parent: cg });
+      add(new BoxGeometry(0.45, 0.34, 0.16), accentPillow, -0.65, 0.66, 0.18, { parent: cg, ry: 0.25, rz: 0.12, cast: false });
+    }
     if (X.ute) {
       const ute = new Group(); ute.position.set(X.ute.x, 0, X.ute.z); ute.rotation.y = X.ute.ry || 0; level.add(ute);
       const paint = std({ color: ['#f1f1ee', '#c8302a', '#2a5ab8', '#3a3a3a'][L.n % 4], roughness: 0.3, metalness: 0.5, clearcoat: 1 }), tyre = std({ color: '#161616', roughness: 0.9 });
@@ -441,13 +452,16 @@ export function createScene(canvas) {
     }
 
     // ---- teleport portals (cyan/orange player fast-travel, purple pest back-to-start warp)
+    const portalPadMat = std({ color: '#242b33', roughness: 0.75, metalness: 0.25 });
     for (const p of L.portals || []) {
       const g = new Group(); g.position.set(p.x, p.y || 0, p.z); level.add(g);
       const col = p.color || '#38d8ff';
-      const outer = add(new TorusGeometry(1.1, 0.1, 8, 28), new MeshBasicMaterial({ color: col }), 0, 0.08, 0, { parent: g, rx: Math.PI / 2, cast: false });
-      const disc = add(new CircleGeometry(1.0, 24), new MeshBasicMaterial({ color: col, transparent: true, opacity: 0.36, side: DoubleSide, depthWrite: false }), 0, 0.05, 0, { parent: g, rx: -Math.PI / 2, cast: false });
-      const arch = add(new TorusGeometry(0.95, 0.07, 8, 24, Math.PI), new MeshBasicMaterial({ color: col }), 0, 0.2, 0, { parent: g, cast: false });
-      portalMeshes.push({ outer, disc, arch, kind: p.kind });
+      add(new CylinderGeometry(1.18, 1.28, 0.1, 24), portalPadMat, 0, 0.05, 0, { parent: g, cast: false });
+      const outer = add(new TorusGeometry(1.06, 0.09, 10, 28), new MeshBasicMaterial({ color: col }), 0, 0.11, 0, { parent: g, rx: Math.PI / 2, cast: false });
+      const swirl = add(new TorusGeometry(0.68, 0.05, 8, 22), new MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.85 }), 0, 0.14, 0, { parent: g, rx: Math.PI / 2, cast: false });
+      const disc = add(new CircleGeometry(0.98, 24), new MeshBasicMaterial({ color: col, transparent: true, opacity: 0.32, side: DoubleSide, depthWrite: false }), 0, 0.11, 0, { parent: g, rx: -Math.PI / 2, cast: false });
+      const arch = add(new TorusGeometry(0.95, 0.065, 8, 24, Math.PI), new MeshBasicMaterial({ color: col }), 0, 0.18, 0, { parent: g, cast: false });
+      portalMeshes.push({ outer, swirl, disc, arch, kind: p.kind });
     }
     for (const bp of L.bouncePads || []) {
       const g = new Group(); g.position.set(bp.x, bp.y || 0, bp.z); level.add(g);
@@ -594,11 +608,13 @@ export function createScene(canvas) {
       const x = b.min[0] + Math.random() * (b.max[0] - b.min[0]), z = b.min[2] + Math.random() * (b.max[2] - b.min[2]);
       if (heightAt(x, z, 0.5, 0) !== 0) continue;
       let block = false;
-      for (const bb of solids) if (x > bb.min[0] - 0.05 && x < bb.max[0] + 0.05 && z > bb.min[2] - 0.05 && z < bb.max[2] + 0.05) { block = true; break; }
+      for (const bb of solids) if (x > bb.min[0] - 0.45 && x < bb.max[0] + 0.45 && z > bb.min[2] - 0.45 && z < bb.max[2] + 0.45) { block = true; break; }
+      if (!block && L.playerSpawn && Math.hypot(x - L.playerSpawn.x, z - L.playerSpawn.z) < 1.4) block = true;
+      if (!block && L.fridge && Math.hypot(x - L.fridge.x, z - L.fridge.z) < 2.2) block = true;
       if (block) continue;
       const lane = nearLane(x, z);
       if (lane && Math.random() < 0.85) continue;
-      const hgt = (lane ? 0.08 : 0.16) + Math.random() * (lane ? 0.06 : 0.22);
+      const hgt = (lane ? 0.06 : 0.11) + Math.random() * (lane ? 0.05 : 0.13);
       o.position.set(x, 0, z); o.rotation.set((Math.random() - 0.5) * 0.4, Math.random() * Math.PI, (Math.random() - 0.5) * 0.4);
       o.scale.set(1 + Math.random(), hgt, 1); o.updateMatrix();
       mesh.setMatrixAt(n, o.matrix);
@@ -609,8 +625,12 @@ export function createScene(canvas) {
     mesh.count = n; mesh.receiveShadow = true; mesh.castShadow = false; mesh.frustumCulled = false;
     level.add(mesh);
 
-    // ---- surrounding farmland planes (fitted to this arena so gullies/yards are never covered)
-    for (const [x0, x1, z0, z1] of [[-600, A.x0 - 2, A.z0 - 3, 600], [A.x1 + 2, 600, A.z0 - 3, 600], [A.x0 - 2, A.x1 + 2, A.z1 + 2, 600]]) {
+    // ---- dark-earth perimeter skirts sealing gully/wall seams & surrounding farmland planes
+    const arenaD = (A.z1 - A.z0) + 8;
+    const arenaMidZ = (A.z0 + A.z1) / 2;
+    add(new BoxGeometry(2.2, 8.05, arenaD), M.dirt, A.x0 - 1.05, -4.0, arenaMidZ, { cast: false });
+    add(new BoxGeometry(2.2, 8.05, arenaD), M.dirt, A.x1 + 1.05, -4.0, arenaMidZ, { cast: false });
+    for (const [x0, x1, z0, z1] of [[-600, A.x0, A.z0 - 3, 600], [A.x1, 600, A.z0 - 3, 600], [A.x0, A.x1, A.z1 + 2, 600]]) {
       const fw = x1 - x0, fd = z1 - z0;
       add(new PlaneGeometry(fw, fd), farGrass(Math.max(fw, fd) / 4), (x0 + x1) / 2, -0.05, (z0 + z1) / 2, { rx: -Math.PI / 2, cast: false });
     }
@@ -645,7 +665,8 @@ export function createScene(canvas) {
     const aspect = w / h;
     camera.aspect = aspect;
     // Widen vertical FOV slightly on portrait screens so lanes and Bazza stay comfortably framed
-    const baseFov = aspect < 1 ? CAMERA.fov / Math.max(0.66, Math.sqrt(aspect)) : CAMERA.fov;
+    const wantFov = camera.userData.userFov || CAMERA.fov;
+    const baseFov = aspect < 1 ? wantFov / Math.max(0.66, Math.sqrt(aspect)) : wantFov;
     camera.userData.baseFov = baseFov;
     camera.fov = baseFov;
     camera.updateProjectionMatrix();
@@ -695,6 +716,7 @@ export function createScene(canvas) {
     for (let i = 0; i < portalMeshes.length; i++) {
       const pm = portalMeshes[i];
       pm.outer.rotation.z += dt * (pm.kind === 'warp' ? -2.4 : 1.8);
+      if (pm.swirl) pm.swirl.rotation.z -= dt * (pm.kind === 'warp' ? 3.2 : -2.6);
       pm.arch.rotation.y += dt * 1.1;
       pm.disc.material.opacity = 0.28 + 0.16 * Math.sin(t * 5 + i);
     }

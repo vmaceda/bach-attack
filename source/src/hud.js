@@ -95,7 +95,10 @@ export function createHUD(root) {
     workbench: root.querySelector('#workbench'),
     boon: root.querySelector('#boon'),
     records: root.querySelector('#records'),
+    settings: root.querySelector('#settings'),
   };
+  const setInputs = {};
+  for (const inp of root.querySelectorAll('[data-set]')) setInputs[inp.dataset.set] = inp;
   const cache = {};
   const set = (k, v, html) => { if (cache[k] === v) return; cache[k] = v; if (html) els[k].innerHTML = v; else els[k].textContent = v; };
 
@@ -124,7 +127,8 @@ export function createHUD(root) {
     screens.workbench.hidden = name !== 'workbench';
     screens.boon.hidden = name !== 'boon';
     screens.records.hidden = name !== 'records';
-    screens.hud.hidden = name === 'title' || name === 'workbench' || name === 'levelClear' || name === 'boon' || name === 'records';
+    screens.settings.hidden = name !== 'settings';
+    screens.hud.hidden = name === 'title' || name === 'workbench' || name === 'levelClear' || name === 'boon' || name === 'records' || name === 'settings';
   }
 
   let calloutRaf = 0, bannerRaf = 0, comRaf = 0;
@@ -219,7 +223,7 @@ export function createHUD(root) {
     reshow(el, comRaf, (id) => { comRaf = id; });
   }
   let splatT = 0;
-  function splat() { splatT = 3.2; for (const i of els.splat.querySelectorAll('i')) i.style.transform = `rotate(${Math.random() * 360}deg) scale(${0.8 + Math.random() * 0.5})`; }
+  function splat() { splatT = 1.15; for (const i of els.splat.querySelectorAll('i')) i.style.transform = `rotate(${Math.random() * 360}deg) scale(${0.75 + Math.random() * 0.35})`; }
 
   // pooled 3-second gravy root countdown badges (zero-GC, textContent only)
   const gravyTimers = [];
@@ -254,7 +258,7 @@ export function createHUD(root) {
     const iq = Math.round(Math.min(0.96, Math.max(0, (S.level - 1) * 0.18 + S.wave * 0.025 - 0.02)) * 100);
     set('levelName', `${S.layout.name} · PEST IQ ${iq}${iq >= 50 ? ' 🧠' : ''}`);
     if (S.phase === 'build') {
-      set('waveStatus', `Build time: <b>${Math.ceil(S.buildT)}s</b> — press <kbd>G</kbd> to send 'em early`, true);
+      set('waveStatus', v.mode === 'touch' ? `Build time: <b>${Math.ceil(S.buildT)}s</b> — tap <b>SEND WAVE</b> to start` : `Build time: <b>${Math.ceil(S.buildT)}s</b> — press <kbd>G</kbd> to send 'em early`, true);
       const counts = {};
       for (const [type, n] of W.groups) counts[type] = (counts[type] || 0) + n;
       set('wavePreview', 'Incoming: ' + Object.entries(counts).map(([t, n]) => `<span>${ICON[t]} ${n}× ${ENEMIES[t].name}</span>`).join(''), true);
@@ -377,7 +381,7 @@ export function createHUD(root) {
       set('feverText', F.active ? `🔥 FEVER ${F.t.toFixed(1)}s` : `FEVER ${Math.floor(fp)}%`);
     }
     splatT = Math.max(0, splatT - dt);
-    els.splat.style.opacity = Math.min(1, splatT / 1.2).toFixed(2);
+    els.splat.style.opacity = Math.min(1, splatT / 0.45).toFixed(2);
   }
 
   function gameOver(S, res) {
@@ -470,5 +474,31 @@ export function createHUD(root) {
     set('vibState', on ? 'On' : 'Off');
   }
 
-  return { show, callout, banner, toast, floater, hurt, update, gameOver, showLevelClear, renderWorkbench, showBoon, renderTitle, renderRecords, speech, splat, commentary, setFullscreen, setLandscape, setVibrate, els, slots, dismissHint() { els.controlHint.classList.toggle('mini'); } };
+  function syncSettings({ sensScale, invertY, fov, sfxVol, musicVol }) {
+    if (sensScale !== undefined) {
+      if (setInputs.sens) setInputs.sens.value = String(sensScale);
+      set('setSensVal', `${sensScale.toFixed(1)}×`);
+      set('sensState', `${sensScale.toFixed(1)}×`);
+    }
+    if (invertY !== undefined) {
+      set('setInvYVal', invertY ? 'On' : 'Off');
+      set('invYState', invertY ? 'On' : 'Off');
+    }
+    if (fov !== undefined) {
+      if (setInputs.fov) setInputs.fov.value = String(Math.round(fov));
+      set('setFovVal', `${Math.round(fov)}°`);
+    }
+    if (sfxVol !== undefined) {
+      const pct = Math.round(sfxVol * 100);
+      if (setInputs.sfxVol) setInputs.sfxVol.value = String(pct);
+      set('setSfxVal', `${pct}%`);
+    }
+    if (musicVol !== undefined) {
+      const pct = Math.round(musicVol * 100);
+      if (setInputs.musicVol) setInputs.musicVol.value = String(pct);
+      set('setMusicVal', `${pct}%`);
+    }
+  }
+
+  return { show, callout, banner, toast, floater, hurt, update, gameOver, showLevelClear, renderWorkbench, showBoon, renderTitle, renderRecords, syncSettings, speech, splat, commentary, setFullscreen, setLandscape, setVibrate, els, slots, dismissHint() { els.controlHint.classList.toggle('mini'); } };
 }

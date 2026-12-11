@@ -72,7 +72,7 @@ try {
     courtyard: '-4,6,-26,0,0,-10',
     deck: '-3,4,-14,0,0,4',
     carport: '-1,2.2,6,-1,1,20',
-    fridge: '-1,4,15,-1,1,25',
+    fridge: '3.5,2.4,19.8,-0.5,1.1,25.7',
     gully: '14,6,-12,5,-6,2',
   };
   for (const [k, c] of Object.entries(poses)) {

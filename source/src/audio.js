@@ -1,18 +1,24 @@
 // Procedural Web Audio SFX — every sound is synthesised on the fly (no audio files). M toggles mute.
 export function createAudio() {
   let ctx = null, master = null, noiseBuf = null, muted = false, mowerOsc = null, mowerGain = null, ambGain = null;
-  try { muted = localStorage.getItem('bach.muted') === '1'; } catch {}
+  let sfxVol = 1, musicVol = 1;
+  try {
+    muted = localStorage.getItem('bach.muted') === '1';
+    const sv = parseFloat(localStorage.getItem('bach.sfxVol')); if (Number.isFinite(sv)) sfxVol = Math.max(0, Math.min(1, sv));
+    const mv = parseFloat(localStorage.getItem('bach.musicVol')); if (Number.isFinite(mv)) musicVol = Math.max(0, Math.min(1, mv));
+  } catch {}
   const last = {};
+  let compNode = null;
 
   function init() {
     if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     ctx = new AC();
-    const comp = ctx.createDynamicsCompressor();
-    comp.threshold.value = -14; comp.ratio.value = 4;
-    master = ctx.createGain(); master.gain.value = muted ? 0 : 0.55;
-    master.connect(comp); comp.connect(ctx.destination);
+    compNode = ctx.createDynamicsCompressor();
+    compNode.threshold.value = -14; compNode.ratio.value = 4;
+    master = ctx.createGain(); master.gain.value = muted ? 0 : 0.55 * sfxVol;
+    master.connect(compNode); compNode.connect(ctx.destination);
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
     const d = noiseBuf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -208,7 +214,7 @@ export function createAudio() {
     el.loop = true; el.preload = 'auto'; el.volume = 0;
     el.addEventListener('error', () => { if (el.src && ++extFails >= 2) external = false; });
   }
-  const extTarget = () => (muted || !musicOn ? 0 : ducked ? 0.18 : 0.55);
+  const extTarget = () => (muted || !musicOn ? 0 : (ducked ? 0.18 : 0.55) * musicVol);
   setInterval(() => {
     for (let i = 0; i < 2; i++) {
       const el = deck[i], target = i === cur ? extTarget() : 0;
@@ -241,7 +247,7 @@ export function createAudio() {
     79, -1, 78, 76, 74, -1, 71, -1, 74, -1, 76, -1, 78, -1, 74, -1, 76, -1, 74, -1, 72, 71, 69, -1, 67, -1, 69, -1, 71, -1, 67, 0,
   ];
   function initMusic() {
-    musicGain = ctx.createGain(); musicGain.gain.value = musicOn ? 0.32 : 0; musicGain.connect(master);
+    musicGain = ctx.createGain(); musicGain.gain.value = muted || !musicOn ? 0 : 0.32 * musicVol; musicGain.connect(compNode || master);
     const shaper = ctx.createWaveShaper(), curve = new Float32Array(256);
     for (let i = 0; i < 256; i++) { const x = i / 128 - 1; curve[i] = Math.tanh(x * 6); }
     shaper.curve = curve;
@@ -329,15 +335,30 @@ export function createAudio() {
     toggleMute() {
       muted = !muted;
       try { localStorage.setItem('bach.muted', muted ? '1' : '0'); } catch {}
-      if (master) master.gain.setTargetAtTime(muted ? 0 : 0.55, ctx.currentTime, 0.02);
+      if (master) master.gain.setTargetAtTime(muted ? 0 : 0.55 * sfxVol, ctx.currentTime, 0.02);
+      if (musicGain) musicGain.gain.setTargetAtTime(muted || !musicOn ? 0 : (ducked ? 0.1 : 0.32) * musicVol, ctx.currentTime, 0.05);
       return muted;
     },
     get muted() { return muted; },
     get music() { return musicOn; },
+    get sfxVolume() { return sfxVol; },
+    get musicVolume() { return musicVol; },
+    setSfxVolume(v) {
+      sfxVol = Math.max(0, Math.min(1, v));
+      try { localStorage.setItem('bach.sfxVol', String(sfxVol)); } catch {}
+      if (master && !muted) master.gain.setTargetAtTime(0.55 * sfxVol, ctx.currentTime, 0.02);
+      return sfxVol;
+    },
+    setMusicVolume(v) {
+      musicVol = Math.max(0, Math.min(1, v));
+      try { localStorage.setItem('bach.musicVol', String(musicVol)); } catch {}
+      if (musicGain) musicGain.gain.setTargetAtTime(muted || !musicOn ? 0 : (ducked ? 0.1 : 0.32) * musicVol, ctx.currentTime, 0.05);
+      return musicVol;
+    },
     toggleMusic() {
       musicOn = !musicOn;
       try { localStorage.setItem('bach.music', musicOn ? '1' : '0'); } catch {}
-      if (musicGain) musicGain.gain.setTargetAtTime(musicOn && !ducked ? 0.32 : musicOn ? 0.1 : 0, ctx.currentTime, 0.05);
+      if (musicGain) musicGain.gain.setTargetAtTime(!muted && musicOn ? (ducked ? 0.1 : 0.32) * musicVol : 0, ctx.currentTime, 0.05);
       return musicOn;
     },
     setIntensity(v) { intensity = v ? 1 : 0; },
@@ -345,6 +366,6 @@ export function createAudio() {
     levelMusic() { const pool = LEVEL_TRACKS.filter((t) => t !== curSrc); playTrack(pool[Math.floor(Math.random() * pool.length)]); },
     get track() { return external ? curSrc : 'procedural'; },
     get playing() { const el = deck[cur]; return { paused: el.paused, time: +el.currentTime.toFixed(2), volume: +el.volume.toFixed(2), err: el.error && el.error.code }; },
-    duck(on) { if (on === ducked) return; ducked = on; if (musicGain) musicGain.gain.setTargetAtTime(musicOn ? (on ? 0.1 : 0.32) : 0, ctx.currentTime, 0.2); },
+    duck(on) { if (on === ducked) return; ducked = on; if (musicGain) musicGain.gain.setTargetAtTime(!muted && musicOn ? (on ? 0.1 : 0.32) * musicVol : 0, ctx.currentTime, 0.2); },
   };
 }

@@ -4,7 +4,7 @@ A third-person shooter trap-defence game set in a suburban Kiwi bach. Seagulls, 
 are after the beers in the bach fridge. You have wet decking, flying jandals, a sausage sizzle, Yeast Spread and a No. 8 wire
 farm gate to stop them.
 
-**`index.html` is the whole game:** one ~980 KB file (~282 KB gzipped), plus the optional `music/` (~8 MB) and `sfx/` (commentator, ~50 KB) folders of MP3s. The game file itself has no CDN, no asset files and no `data:` blobs.
+**`index.html` is the whole game:** one ~1.0 MB file (~285 KB gzipped), plus the optional `music/` (~8 MB) and `sfx/` (commentator, ~50 KB) folders of MP3s. The game file itself has no external CDNs, no external asset files, and zero embedded media `data:` URIs (only an empty `<link rel="icon" href="data:,">` placeholder to prevent a browser 404).
 It follows the same model as WHITEOUT: three.js r180 is bundled by esbuild into a single HTML file, every texture is
 drawn on a canvas at load time, and every sound is synthesised with Web Audio.
 
@@ -12,15 +12,15 @@ drawn on a canvas at load time, and every sound is synthesised with Web Audio.
 
 | Action | Input |
 |---|---|
-| Mouse look | Click the game to capture the mouse (Pointer Lock). Pitch is clamped to −35° … +65°. Invert-Y defaults to **Off** (toggleable in Pause) |
+| Mouse look | Click the game to capture the mouse (Pointer Lock). Pitch is clamped to −35° … +65°. Invert-Y defaults to **Off** (configurable with sensitivity & FOV in **Settings** and Pause) |
 | Fallback look | If Pointer Lock is blocked (for example in a sandboxed iframe), the game switches to **right-drag to orbit** (middle-drag and Alt+left-drag also work), and you aim at the 3D point under the cursor |
 | Move / jump / dash | WASD (camera-relative) · Space · Shift (short cooldown, brief invulnerability) |
 | Fire | LMB. **El in Pea Fizz Cannon**: headshots ("cracker shots") do 2.2× damage and knock the target back. Press **Q** or scroll the mouse wheel to swap to the **Mince Pie Launcher** (lobbed, splash damage) |
-| Leaf-blower | RMB or E. A short-range cone that shoves pests onto traps or off the deck into the compost gully |
+| Alt-fire / Shaken Can | Hold **RMB** (or touch **LT ALT**) to shake up & lob a **Shaken Can Bomb** (`30` Fizz explosive cluster burst) |
 | Build | B toggles build mode. 1–9, 0, and − select a trap (unlocking from 4 starters on Level 1 to all 11 by Level 5 in Campaign; all 11 unlocked immediately in Endless & Daily). LMB places, R rotates directional traps, E/U upgrades, X or RMB sells for an 80 % refund (between waves, 60 % mid-wave) |
 | Waves | G starts the next wave early, with bonus shrapnel for the time left on the build timer |
 | Super | F calls in **Ghost Chips** when the gauge is full |
-| Meta | P or Esc pauses (with sensitivity & invert toggles) · Tab frees the cursor without pausing · M mutes everything · N toggles the music · V toggles the commentator · Backspace asks before restarting · Enter restarts from the end screen |
+| Meta | **Settings** (Title & Pause) adjusts Mouse Sensitivity (`0.4×–2.5×`), Invert-Y, FOV (`55°–90°`), SFX Volume & Music Volume (saved in `localStorage`) · P or Esc pauses · Tab frees the cursor without pausing · M mutes everything · N toggles the music · V toggles the commentator · Backspace asks before restarting · Enter restarts from the end screen |
 
 ## Campaign progression & random levels
 
@@ -51,7 +51,7 @@ Recorded call-outs in `sfx/` (next to `index.html`), each played at the moment i
 | `multi-kill.mp3` | 3–5 pests in one burst |
 | `unstoppable.mp3` | 6+ pests in one burst, or a Rain of Chips that sorts 10+ |
 | `dominating.mp3` | 25 pests in a row without losing a beer, or 3 waves in a row cleared with no beers lost |
-| `you-have-won-the-match.mp3` | clearing a level (5–6 waves in Campaign) |
+| `you-have-won-the-match.mp3` | clearing a level (5–6 waves in Campaign, or 2 waves in Level 8) |
 
 Kills from traps, weapons, the compost gully and Ghost Chips all count. One clip plays at a time; a bigger moment
 cuts off a smaller one, never the other way round. Each call-out slams Kiwi commentator text across the top of the screen (*PAIR OF 'EM!*, *TRIPLE SORT!*, *ABSOLUTE SCENES!*, *TOO GOOD, BRO!*, *TAKEN THE CUP!*) and falls back cleanly to loud `en-NZ` `speechSynthesis` if optional `sfx/` clips are absent.
@@ -60,11 +60,7 @@ gibberish blurt voice.
 
 ## Characters
 
-- **Bazza, Defender of the Bach** (you): sun-browned, long wavy hair, full beard and laughing eyes under a cork hat
-  with dangling corks; sun-faded black "CHUR!" singlet, fern-tattooed arms, pounamu on a cord, frayed khaki stubbies
-  with a leather tool belt, tall gumboots. Carries a chunky brass-and-glass pressurised **L&P Fizz Cannon** (gauges,
-  hose, flared nozzle) and a hip-holstered **BREEZA 5000** leaf blower. His corks swing, head bobs and belly jiggles; idle
-  him and he dances, drums his belly or blows bubble gum. He talks constantly.
+- **Bazza, Defender of the Bach** (you): sun-browned, swept mullet and wraparound sunnies under a backwards navy-and-gold cap, tight black `"CHUR!"` / `"BAZZA 08"` tee, fern-tattooed arms, pounamu on a cord, red-and-black Swandri tied around the waist, tradie shorts with a tool belt, and Red Band gumboots. Carries a chunky brass-and-glass pressurised **El in Pea Fizz Cannon** (gauges, hose, flared nozzle) and a **Mince Pie Launcher**. Idle him and he dances, drums his belly or blows bubble gum. He talks constantly.
 - **Seagull Bandit**: ruffled plumage, heavy-lidded shifty eyes, smug hooked beak, a bottle-cap monocle on a chain and
   a stolen tinny clutched to its chest. Posh and greedy ("Indeed. MINE."). Poops on you; near the fridge it may
   **swoop** straight at it.
@@ -131,14 +127,14 @@ gibberish blurt voice.
 
 | Pest | Behaviour & Threat | How to Beat It |
 |---|---|---|
-| **Chip-Thief Seagull** | Fast, fragile ground swarmer. Poops on Bazza and surges near the fridge. | Any floor/wall trap or quick **L&P Fizz Cannon** headshots. |
+| **Chip-Thief Seagull** | Fast, fragile ground swarmer. Poops on Bazza and surges near the fridge. | Any floor/wall trap or quick **El in Pea Fizz Cannon** headshots. |
 | **Swooping Magpie** | Flies over floor traps and dives at Bazza's head at high speed. | Place **Whirligig Clothesline AA (`0`)** or **Laser Kiwi Scarecrow (`-`)** on floors/roofs, or swat mid-dive. |
 | **Shaggy Shaman** | High flyer that projects a green shield dome over nearby pests (`SHIELDED!`). Sacrifices itself to freeze Bazza (`1.5 s`) if it gets close. | **Laser Kiwi Scarecrow** prioritises Shamans first; sniping the Shaman shatters its shield and stuns everything underneath. |
 | **Pine-Cone Possum** | Stops at mid-range to lob pine cones that disable traps for `4 s` and yoinks dropped shrapnel. | Rush it with **Fizz** / **Mince Pie**, or hit it from behind while it's frozen in headlights. |
 | **Dairy Ram Raider** | Fast heavy rusher that charges Bazza and smashes **Pallet Barricades**, exploding on impact. | Place **Wet Decking** to make it skid wildly into a **Compost Pit** or **BBQ**, or detonate it early with a **Mince Pie**. |
 | **Feral Ride-On Mower** | `340 HP` armoured juggernaut (`mass 4.5`) that shrugs off light knockback and chews up floor traps. | Slow it with **Yeast Spread Floor** or **Steaming Gravy Puddle**, then stack **No. 8 Wire Gate** + **Sausage Sizzle** + **Chilly Bin Launcher**. |
 | **Feral Pūkeko** | High-speed swamp sprinter in a stolen hi-vis vest. Vaults (`PARKOUR!!`) over Barricades & Yeast Spread, high-steps over Wet Decking without slipping, panics (`KEEE-AWK!!`) into a `1.75×` zig-zag when aimed at, and pries extra coins out of the fridge with its butter knife. | Pin its spindly legs for `3 s` with a **Steaming Gravy Puddle**, catch it mid-vault with **No. 8 Wire Gate** / **Gumboot Stomper** / **Flying Jandal**, or blow it off-path. |
-| **Spiky Hedgehog** | Curls into a spinning bowling ball (`SONIC MODE!`) when hit by light shots/traps or Wet Decking. Takes `70%` reduced damage from Fizz/Hoist while rolling, **pops Flying Jandals** (disabling the launcher for `3.5 s`), and ricochets off walls like a pinball. | Launch a **Shaken Can Bomb** or **Mince Pie** to crack it open (`1.35×` bonus), fry it with **Sausage Sizzle / Electric Fence / BBQ**, or bog it down in a **Steaming Gravy Puddle** to uncurl it. |
+| **Spiky Hedgehog** | Curls into a spinning bowling ball (`SONIC MODE!`) when hit by light shots/traps or Wet Decking. Takes `70%` reduced damage from Fizz/Whirligig Clothesline AA while rolling, **pops Flying Jandals** (disabling the launcher for `3.5 s`), and ricochets off walls like a pinball. | Launch a **Shaken Can Bomb** or **Mince Pie** to crack it open (`1.35×` bonus), fry it with **Sausage Sizzle / Electric Fence / BBQ**, or bog it down in a **Steaming Gravy Puddle** to uncurl it. |
 | **Cheeky Alpine Kea** | Mountain parrot in a tool belt. Dismantles traps (`5 s` disable), pickpockets uncollected shrapnel (`KEEE-AAA! YOINK!`), slaps Bazza's screen with a windscreen wiper blade, and throws **guided butter knife missiles** that home in on Bazza. | Snipe it out of the sky with **Laser Kiwi Scarecrow / Whirligig Clothesline AA**, dash behind cover to break knife homing, or blast it away from your traps. |
 | **Wētā Broodmother & Baby Nymphs** | Mahogany-armoured matriarch in a floral sunhat. Kicks Bazza backwards if circled, spills `2` baby **Wētālings** on heavy hits (`>= 30` dmg), and bursts into `6` hyper-fast ankle-biting nymphs on death (latching onto Bazza's gumboots for `0.65×` speed until you **Jump** or **Dash**). | Drop a **Steaming Gravy Puddle** under her before the killing blow to trap the whole swarm, or finish her with **Sausage Sizzle**, **BBQ**, or a **Compost Pit yeet** (`FRIED THE EGGS!`) to prevent the hatch! |
 | **The Council Inspector (Boss)** | `1150 HP` titan with a frontal riot shield (blocks front Fizz shots), shockwave slam, red-tape tickets, and trap-demolish charges. | Flank behind him for **`2×` backstab damage**, or hammer him with **No. 8 Wire Gate**, **Gumboot Stomper**, **Mince Pies**, and **Shaken Cans**. |
@@ -181,7 +177,7 @@ src/
   render/           three.js, read-only view of sim state
     scene.js        renderer, sun/hemi/shadows, sky dome, level meshes generated FROM the collision boxes, set dressing
     textures.js     procedural canvas textures (grass, planks, weatherboard, corrugated iron, hedge…)
-    models.js       Bazza, seagull, possum, mower, the five traps, translucent build ghosts
+    models.js       Bazza, 14 pests, all 11 traps, translucent build ghosts
     fx.js           pooled point-sprite particles + projectile / coin pools
     post.js         EffectComposer: GTAO, bloom, colour grade, OutputPass, quality governor
     view.js         state → meshes sync, TPS camera rig (swept shoulder + boom), events → FX/audio/HUD
@@ -190,12 +186,12 @@ src/
   commentator.js    recorded commentator call-outs (sfx/*.mp3) picked from kill bursts, streaks and level wins
   hud.js            DOM HUD: wave panel and preview, shrapnel, fridge bar, hotbar, callouts, floaters, control hint
   main.js           controller: input → cmd → sim.step (60 Hz) → events → view/hud/audio; state machine
-tools/  soak.mjs · balance.mjs · levels.mjs · stucktest.mjs · playtest.mjs · metrics.mjs (headless sims) · capture.mjs · smoke.mjs · check.mjs · evidence.mjs (Playwright / real-GPU checks)
+tools/  botlib.mjs · soak.mjs · balance.mjs · levels.mjs · stucktest.mjs · playtest.mjs · metrics.mjs (headless sims) · poses.mjs · capture.mjs · smoke.mjs · check.mjs · evidence.mjs (Playwright / real-GPU checks)
 ```
 
 The controller only talks to the sim through a per-step `cmd` object: move vector, aim yaw, camera ray, and
 edge-triggered fire, place, sell and start-wave flags. The renderer only reads `sim.state` and drains `sim.events`. That
-separation is what lets `tools/balance.mjs` play all eight waves headless in under a second.
+separation is what lets `tools/balance.mjs` play all campaign waves headless in under a second.
 
 ## Build and test
 

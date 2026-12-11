@@ -103,6 +103,7 @@
       <button class="btn" data-act="endless">♾️ Endless Survival <span class="badge" data-bind="titleEndless">Best: 0</span></button>
       <button class="btn" data-act="workbench">MitarTin Workbench (<span data-bind="titleTinnies">0</span> 🍺)</button>
       <button class="btn" data-act="records">🏆 Hall of Fame · Wardrobe · Achievements</button>
+      <button class="btn" data-act="settings">⚙️ Settings</button>
       <button class="btn" data-act="fullscreen">⛶ Fullscreen: <span data-bind="fsTitleState">Off</span></button>
     </nav>
     <p class="hint">🎵 Click anywhere for music · Click the game to capture the mouse (or right-drag to orbit if your browser won't let it) · WASD · LMB fire · RMB alt-fire · Q/Wheel swap · B build · 1–9/0/- traps · E/U upgrade · G send the next wave</p>
@@ -158,6 +159,7 @@
     <p class="sub">Game paused — the pests are also on a tea break.</p>
     <nav class="menu">
       <button class="btn btn-primary" data-act="resume">Back Into It</button>
+      <button class="btn" data-act="settings">⚙️ Settings</button>
       <button class="btn" data-act="restart">Restart (Backspace)</button>
       <button class="btn" data-act="mute">Toggle Sound (M)</button>
       <button class="btn" data-act="music">Toggle Music (N)</button>
@@ -170,6 +172,19 @@
       <button class="btn" data-act="sens">🎯 Mouse Sensitivity: <span data-bind="sensState">1.0×</span></button>
       <button class="btn" data-act="invy">Invert Y-Axis: <span data-bind="invYState">Off</span></button>
     </nav>
+  </section>
+
+  <section id="settings" class="screen screen-settings" hidden>
+    <h2 class="screen-heading">Settings</h2>
+    <p class="sub">Saved automatically in your browser</p>
+    <div class="settings-box">
+      <label class="set-row"><span>🎯 Mouse Sensitivity</span><input type="range" min="0.4" max="2.5" step="0.1" value="1" data-set="sens"><b data-bind="setSensVal">1.0×</b></label>
+      <div class="set-row"><span>↕️ Invert Y-Axis</span><button class="btn set-btn" data-act="invy" data-bind="setInvYVal">Off</button><span></span></div>
+      <label class="set-row"><span>👁 Field of View (FOV)</span><input type="range" min="55" max="90" step="1" value="70" data-set="fov"><b data-bind="setFovVal">70°</b></label>
+      <label class="set-row"><span>🔊 SFX &amp; Voice Volume</span><input type="range" min="0" max="100" step="5" value="100" data-set="sfxVol"><b data-bind="setSfxVal">100%</b></label>
+      <label class="set-row"><span>🎵 Music Volume</span><input type="range" min="0" max="100" step="5" value="100" data-set="musicVol"><b data-bind="setMusicVal">100%</b></label>
+    </div>
+    <nav class="menu"><button class="btn btn-primary" data-act="setBack">Back</button></nav>
   </section>
 
   <section id="over" class="screen screen-over" hidden>

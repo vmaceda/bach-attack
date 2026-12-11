@@ -1,6 +1,6 @@
 // View: mirrors sim.state into three.js objects every frame, runs the third-person camera rig (sphere-swept so walls
 // and beams push it in), and turns sim events into particles, sounds and HUD pops. Never mutates the sim.
-import { Vector3, Quaternion, Matrix4, Euler, InstancedMesh, MeshStandardMaterial, Mesh, PlaneGeometry, BoxGeometry, CylinderGeometry, RingGeometry, MeshBasicMaterial, Group, ConeGeometry, CircleGeometry, SphereGeometry, BufferGeometry, Float32BufferAttribute, Line, LineBasicMaterial, AdditiveBlending, DoubleSide } from 'three';
+import { Vector3, Quaternion, Matrix4, Euler, Color, InstancedMesh, MeshStandardMaterial, Mesh, PlaneGeometry, BoxGeometry, CylinderGeometry, RingGeometry, MeshBasicMaterial, Group, ConeGeometry, CircleGeometry, SphereGeometry, BufferGeometry, Float32BufferAttribute, Line, LineBasicMaterial, AdditiveBlending, DoubleSide } from 'three';
 import { makePlayer, ENEMY_MODEL, makeHealthBar, makeTrap, makeGhost, makeFlyingJandal, applyOutfit, makeUteBoss, makeBushie } from './models.js';
 import { CAMERA, PLAYER, ENEMIES, TRAPS, TRAP_BY_ID, AFFIXES } from '../contracts.js';
 import { sweepSphere, heightAt } from '../sim/world.js';
@@ -222,12 +222,39 @@ export function createView({ scene, camera, fx, audio, hud, onFridgeSteal }) {
     mower: ['#d8302a', '#333333', '#c8d0d8'],
     boss: ['#ff6a14', '#4c545e', '#ffd21f'],
   };
-  const enemyPool = { gull: [], magpie: [], shaman: [], possum: [], raider: [], mower: [], pukeko: [], hedgehog: [], kea: [], weta: [], wetaling: [], boss: [] };
+  const WHITE_COL = new Color('#ffffff');
+  function prepFlashMats(root) {
+    const list = [];
+    root.traverse((o) => {
+      if (!o.isMesh || !o.material || o.material.transparent) return;
+      const mat = o.material.clone();
+      if (!mat.emissive) return;
+      o.material = mat;
+      list.push({ mat, baseEm: mat.emissive.getHex(), baseInt: mat.emissiveIntensity || 0 });
+    });
+    root.userData.flashMats = list;
+  }
+  function setFlash(root, k) {
+    const list = root.userData.flashMats;
+    if (!list) return;
+    for (let i = 0; i < list.length; i++) {
+      const f = list[i];
+      f.mat.emissive.setHex(f.baseEm);
+      if (k > 0) {
+        f.mat.emissive.lerp(WHITE_COL, k);
+        f.mat.emissiveIntensity = f.baseInt + 0.85 * k;
+      } else {
+        f.mat.emissiveIntensity = f.baseInt;
+      }
+    }
+  }
+  const enemyPool = { gull: [], magpie: [], shaman: [], possum: [], raider: [], mower: [], pukeko: [], hedgehog: [], kea: [], weta: [], wetaling: [], boss: [], ute: [], collie: [] };
   const PREWARM = { gull: 14, magpie: 5, shaman: 2, possum: 5, raider: 3, mower: 3, boss: 2 };
   for (const type of Object.keys(enemyPool)) {
     const count = PREWARM[type] || 1;
     for (let i = 0; i < count; i++) {
       const root = ENEMY_MODEL[type]();
+      prepFlashMats(root);
       const bar = makeHealthBar(type === 'boss' ? 1.9 : type === 'mower' ? 1.4 : 0.8);
       const shad = makeShadow(type === 'boss' ? 1.0 : type === 'mower' ? 0.95 : 0.45);
       root.visible = false; bar.visible = false;
@@ -326,10 +353,10 @@ export function createView({ scene, camera, fx, audio, hud, onFridgeSteal }) {
   }
 
   function reset() {
-    for (const [, e] of enemies) { e.root.visible = false; e.root.rotation.set(0, 0, 0); e.root.scale.setScalar(1); e.bar.visible = false; if (e.shad) e.shad.visible = false; enemyPool[e.type].push({ root: e.root, bar: e.bar, shad: e.shad }); }
+    for (const [, e] of enemies) { setFlash(e.root, 0); e.root.visible = false; e.root.rotation.set(0, 0, 0); e.root.scale.setScalar(1); e.bar.visible = false; if (e.shad) e.shad.visible = false; (enemyPool[e.type] || (enemyPool[e.type] = [])).push({ root: e.root, bar: e.bar, shad: e.shad }); }
     enemies.clear();
     for (const fp of fallingPests) {
-      if (fp.v) { fp.v.root.visible = false; fp.v.root.rotation.set(0, 0, 0); fp.v.root.scale.setScalar(1); fp.v.bar.visible = false; enemyPool[fp.type].push({ root: fp.v.root, bar: fp.v.bar }); }
+      if (fp.v) { setFlash(fp.v.root, 0); fp.v.root.visible = false; fp.v.root.rotation.set(0, 0, 0); fp.v.root.scale.setScalar(1); fp.v.bar.visible = false; (enemyPool[fp.type] || (enemyPool[fp.type] = [])).push({ root: fp.v.root, bar: fp.v.bar }); }
       if (fp.actor) { fp.actor.visible = false; fp.actorPool.push(fp.actor); }
     }
     fallingPests.length = 0;
@@ -393,12 +420,24 @@ export function createView({ scene, camera, fx, audio, hud, onFridgeSteal }) {
     player.visible = cam.dist > 0.8 || P.dead;
   }
 
-  // title-screen flyover
-  function titleCamera(dt) {
+  // title-screen hero flyover: warm 3/4 framing from the open south yard of Bazza, deck, and glowing beer fridge
+  const _tcT = { x: 0, y: 0, z: 0 }, _tcD = { x: 0, y: 0, z: 0 };
+  function titleCamera(dt, S) {
     t += dt;
-    const a = t * 0.08;
-    camera.position.set(2 + Math.sin(a) * 30, 17 + Math.sin(a * 0.7) * 3, -1 + Math.cos(a) * 34);
-    camera.lookAt(0, 0, 0);
+    const A = S?.layout?.arena || { x0: -16, x1: 18, z0: -32, z1: 20 };
+    const fx = S?.layout?.fridge?.x ?? 0, fz = S?.layout?.fridge?.z ?? 18;
+    const px = S?.layout?.playerSpawn?.x ?? 0, pz = S?.layout?.playerSpawn?.z ?? 12;
+    const tx = (px + fx) * 0.5, ty = 1.5, tz = (pz + fz) * 0.5;
+    const wantX = Math.max(A.x0 + 2, Math.min(A.x1 - 2, fx + 4.8 + Math.sin(t * 0.28) * 2.2));
+    const wantY = 3.6 + Math.sin(t * 0.4) * 0.35;
+    const wantZ = Math.max(A.z0 + 4, Math.min(A.z1 - 1.5, pz - 4.8));
+    const dx = wantX - tx, dy = wantY - ty, dz = wantZ - tz;
+    const len = Math.hypot(dx, dy, dz) || 1;
+    _tcT.x = tx; _tcT.y = ty; _tcT.z = tz;
+    _tcD.x = dx / len; _tcD.y = dy / len; _tcD.z = dz / len;
+    const safeDist = Math.max(1.5, sweepSphere(_tcT, _tcD, len, CAMERA.radius) - 0.15);
+    camera.position.set(tx + _tcD.x * safeDist, ty + _tcD.y * safeDist, tz + _tcD.z * safeDist);
+    camera.lookAt(tx, ty, tz);
     const baseFov = camera.userData.baseFov || CAMERA.fov;
     if (camera.fov !== baseFov) { camera.fov = baseFov; camera.updateProjectionMatrix(); }
   }
@@ -418,7 +457,7 @@ export function createView({ scene, camera, fx, audio, hud, onFridgeSteal }) {
 
   // ---- BAZZA: athletic stride, forward articulated arms, & funny Kiwi hero idles
   const BZ = { lastYaw: 0, lastSp: 0, lastVy: 0, walkPh: 0, sw: 0, headX: 0, headZ: 0, headVX: 0, headVZ: 0, idleT: 0, idleSlot: -1, antic: -1, idlePhaseT: 0, smokeCd: 0, gumPopped: false, chat: 4 };
-  const BAZZA_IDLE = ['Cold ones are safe with me.', 'Shreddin\' the bach, bro!', 'Come at me, seagulls!', 'Ready when you are, mate.', 'Just warming up the guns.', 'Chur, send \'em!'];
+  const BAZZA_IDLE = ['Cold ones are safe with me.', 'Defendin\' the bach, bro!', 'Come at me, seagulls!', 'Ready when you are, mate.', 'Just warming up the guns.', 'Chur, send \'em!'];
   const BAZZA_HYPE = ['CHUR!', 'Sweet as, bro!', 'Hard out!', 'Too easy!', 'Mean as!', 'Yeah the boys!', 'Ka pai!', 'Get wrecked!', 'Chur bro!', 'She\'ll be right!'];
   const BAZZA_HURT = ['OI!', 'Aw, mate!', 'Me mullet!', 'Not the face!', 'Rude!', 'Ow, ya egg!'];
   const BAZZA_JUMP = ['Hup!', 'Wheee!', 'Look at me go!', 'Yeehaa!'];
@@ -740,11 +779,13 @@ export function createView({ scene, camera, fx, audio, hud, onFridgeSteal }) {
           root.visible = true; bar.visible = false;
         } else {
           root = ENEMY_MODEL[e.type]();
+          prepFlashMats(root);
           bar = makeHealthBar(e.type === 'boss' ? 1.9 : e.type === 'mower' ? 1.4 : 0.8);
           shad = makeShadow(e.type === 'boss' ? 1.0 : e.type === 'mower' ? 0.95 : 0.45);
           scene.add(root, bar);
         }
-        v = { root, bar, shad, type: e.type, lastHp: e.hp, pop: 0, roll: 0, lastYaw: e.yaw, lastSp: 0, honk: 0 };
+        v = { root, bar, shad, type: e.type, lastHp: e.hp, pop: 0, flashT: 0, _flashing: false, roll: 0, lastYaw: e.yaw, lastSp: 0, honk: 0 };
+        setFlash(root, 0);
         enemies.set(e.id, v);
       }
       const D = ENEMIES[e.type], R = v.root, Pp = R.userData.parts;
@@ -759,9 +800,14 @@ export function createView({ scene, camera, fx, audio, hud, onFridgeSteal }) {
         }
       }
       R.rotation.y = e.yaw;
-      if (e.hp < v.lastHp) v.pop = 1;
+      if (e.hp < v.lastHp) { v.pop = 1; v.flashT = 0.09; }
       v.lastHp = e.hp;
       v.pop = Math.max(0, v.pop - dt * 6);
+      if (v.flashT > 0 || v._flashing) {
+        v.flashT = Math.max(0, v.flashT - dt);
+        setFlash(R, v.flashT / 0.09);
+        v._flashing = v.flashT > 0;
+      }
       const sp = Math.hypot(e.vx, e.vz);
       v.roll += sp * dt;
       const s = (1 + v.pop * 0.15) * (e.elite ? 1.22 : 1);
@@ -950,8 +996,9 @@ export function createView({ scene, camera, fx, audio, hud, onFridgeSteal }) {
       }
     }
     for (const [id, v] of enemies) if (!seen.has(id)) {
+      if (v._flashing) { setFlash(v.root, 0); v._flashing = false; }
       v.root.visible = false; v.root.rotation.set(0, 0, 0); v.bar.visible = false; if (v.shad) v.shad.visible = false;
-      enemyPool[v.type].push({ root: v.root, bar: v.bar, shad: v.shad });
+      (enemyPool[v.type] || (enemyPool[v.type] = [])).push({ root: v.root, bar: v.bar, shad: v.shad });
       enemies.delete(id);
     }
     for (let i = fallingPests.length - 1; i >= 0; i--) {
@@ -1055,7 +1102,7 @@ export function createView({ scene, camera, fx, audio, hud, onFridgeSteal }) {
         if (Math.random() < dt * 16) fx.emit(fp.x + (Math.random() - 0.5) * 0.9, -5.98, fp.z + (Math.random() - 0.5) * 0.9, 1, { color: ['#7c6654', '#c9b83a', '#ffffff'], speed: 0.6, up: 1.5, life: 0.5, size: 0.22, gravity: -1 });
         if (!fp.waved && mp >= 0.45) {
           fp.waved = true;
-          hud.floater(['GLOOP! 👍', 'MUD BATH!', 'MELTED!'][Math.floor(Math.random() * 3)], 'yeet', fp.x, -5.0, fp.z);
+          hud.floater(['GLOOP!', 'MUD BATH!', 'MELTED!'][Math.floor(Math.random() * 3)], 'yeet', fp.x, -5.0, fp.z);
         }
         if (mp >= 1) {
           if (fp.v) {
@@ -1324,6 +1371,8 @@ export function createView({ scene, camera, fx, audio, hud, onFridgeSteal }) {
           if (e.dmg >= 1) {
             if (floaters-- > 0) hud.floater(String(Math.round(e.dmg)), e.crit ? 'crit' : (e.src in TRAP_BY_ID ? 'trap' : ''), e.x, e.y, e.z);
             audio.play(e.crit ? 'crit' : 'hit', null, 0.04);
+            if (e.crit) cam.shake = Math.max(cam.shake, 0.13);
+            else if (e.etype === 'boss' || e.etype === 'ute') cam.shake = Math.max(cam.shake, 0.14);
             if (hitFx-- > 0) {
               const kf = KILL_FX[e.etype];
               fx.emit(e.x, e.y, e.z, e.crit ? 8 : 3, { color: kf.color, speed: 3, life: 0.5, size: 0.15, gravity: 6 });
@@ -1335,6 +1384,7 @@ export function createView({ scene, camera, fx, audio, hud, onFridgeSteal }) {
           const kf = KILL_FX[e.etype];
           fx.emit(e.x, e.y + 0.6, e.z, kf.n, { ...kf, life: 1.1, up: 2 });
           if (e.etype === 'mower') { fx.emit(e.x, e.y + 0.8, e.z, 24, { color: ['#444', '#666', '#888'], speed: 3, life: 1.6, size: 0.6, gravity: -1.5, grow: 1, alpha: 0.7 }); cam.shake = 0.25; }
+          else if (e.etype === 'boss' || e.etype === 'ute' || killChain >= 2) cam.shake = Math.max(cam.shake, 0.11);
           audio.play(DIE_SFX[e.etype], null, 0.05);
           killChain++; killChainT = 3; if (killChain === 4 || killChain === 8) bazzaSay(killChain === 8 ? 'UNSTOPPABLE, BRO!' : BAZZA_HYPE, true);
           if (e.how !== 'pit') hud.floater('+' + e.bounty + (e.mult > 1 ? ` ×${e.mult}` : ''), e.mult > 1 ? 'crit' : 'money', e.x, e.y + 1.4, e.z);

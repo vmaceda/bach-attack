@@ -3,7 +3,7 @@ import { chromium } from 'playwright';
 import path from 'node:path';
 const poses = {
   top: '2,70,0.1,2,0,0', courtyard: '-4,6,-26,0,0,-10', deck: '-3,4,-14,0,0,4',
-  carport: '-1,2.2,6,-1,1,20', fridge: '-1,4,15,-1,1,25', gully: '14,6,-12,5,-6,2',
+  carport: '-1,2.2,6,-1,1,20', fridge: '3.5,2.4,19.8,-0.5,1.1,25.7', gully: '14,6,-12,5,-6,2',
 };
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
