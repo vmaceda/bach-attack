@@ -1,65 +1,75 @@
 // Minimal DOM HUD. Reads sim state (never writes it); main.js forwards UI actions through callbacks.
-import { TRAPS, ENEMIES, WEAPONS, PLAYER, WAVES_PER_LEVEL, CHIPS, FEVER, WORKBENCH_PERKS, BOONS, OUTFITS, ACHIEVEMENTS } from './contracts.js';
+import { TRAPS, ENEMIES, WEAPONS, PLAYER, WAVES_PER_LEVEL, wavesInLevel, CHIPS, FEVER, WORKBENCH_PERKS, BOONS, OUTFITS, ACHIEVEMENTS } from './contracts.js';
 import { dateKey, outfitUnlocked, wavesSurvived } from './meta.js';
 
 const ICON = { gull: '🐦', magpie: '🐦‍⬛', shaman: '🪶', possum: '🐾', raider: '🐏', mower: '🚜', pukeko: '🦆', hedgehog: '🦔', kea: '🦜', weta: '🪲', wetaling: '🐛', boss: '👷', ute: '🛻', collie: '🐕' };
 
 function drawTrapIcon(id, color) {
   const c = document.createElement('canvas');
-  c.width = c.height = 28;
+  c.width = c.height = 48;
   c.className = 'trap-ico';
   const g = c.getContext('2d');
-  g.lineWidth = 2; g.lineCap = 'round'; g.lineJoin = 'round';
-  g.strokeStyle = '#fff'; g.fillStyle = color;
+  g.lineWidth = 2.6; g.lineCap = 'round'; g.lineJoin = 'round';
+  g.strokeStyle = '#ffffff'; g.fillStyle = color;
   if (id === 'wet') {
-    g.fillRect(3, 18, 22, 5);
-    g.beginPath(); g.moveTo(6, 13); g.quadraticCurveTo(10, 9, 14, 13); g.quadraticCurveTo(18, 17, 22, 13); g.stroke();
-    g.beginPath(); g.moveTo(8, 7); g.lineTo(13, 7); g.moveTo(16, 7); g.lineTo(21, 7); g.stroke();
+    g.beginPath(); g.ellipse(24, 34, 18, 7, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(10, 20); g.quadraticCurveTo(17, 13, 24, 20); g.quadraticCurveTo(31, 27, 38, 20); g.stroke();
+    g.beginPath(); g.moveTo(28, 12); g.lineTo(39, 12); g.lineTo(34, 7); g.moveTo(39, 12); g.lineTo(34, 17); g.stroke();
   } else if (id === 'jandal') {
-    g.beginPath(); g.ellipse(14, 15, 6, 10, -0.3, 0, Math.PI * 2); g.fill(); g.stroke();
-    g.beginPath(); g.moveTo(10, 12); g.lineTo(14, 7); g.lineTo(18, 12); g.stroke();
+    g.beginPath(); g.ellipse(24, 25, 10, 17, -0.35, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.lineWidth = 3.2; g.beginPath(); g.moveTo(16, 20); g.lineTo(22, 11); g.lineTo(30, 18); g.stroke();
   } else if (id === 'sizzle') {
-    g.fillRect(4, 15, 20, 6);
-    g.beginPath(); g.moveTo(8, 13); g.quadraticCurveTo(7, 7, 10, 4); g.moveTo(14, 13); g.quadraticCurveTo(13, 6, 16, 3); g.moveTo(20, 13); g.quadraticCurveTo(19, 7, 22, 4); g.stroke();
+    g.fillRect(7, 29, 34, 9); g.strokeRect(7, 29, 34, 9);
+    g.fillStyle = '#d9481a'; g.beginPath(); g.roundRect(11, 23, 26, 6, 3); g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(14, 19); g.quadraticCurveTo(11, 12, 16, 6); g.moveTo(24, 19); g.quadraticCurveTo(21, 11, 26, 5); g.moveTo(34, 19); g.quadraticCurveTo(31, 12, 36, 6); g.stroke();
   } else if (id === 'marmite') {
-    g.beginPath(); g.roundRect(6, 7, 16, 17, 3); g.fill(); g.stroke();
-    g.fillStyle = '#ffd21f'; g.fillRect(8, 3, 12, 4);
+    g.beginPath(); g.roundRect(11, 13, 26, 28, 5); g.fill(); g.stroke();
+    g.fillStyle = '#ffd21f'; g.fillRect(14, 6, 20, 7); g.strokeRect(14, 6, 20, 7);
+    g.fillStyle = '#e8302a'; g.beginPath(); g.ellipse(24, 27, 8, 6, 0, 0, Math.PI * 2); g.fill();
   } else if (id === 'gate') {
-    g.strokeRect(4, 6, 20, 16);
-    g.beginPath(); g.moveTo(4, 11); g.lineTo(24, 11); g.moveTo(4, 17); g.lineTo(24, 17); g.moveTo(5, 6); g.lineTo(23, 22); g.stroke();
+    g.strokeRect(6, 11, 36, 26);
+    g.beginPath(); g.moveTo(6, 19); g.lineTo(42, 19); g.moveTo(6, 29); g.lineTo(42, 29); g.moveTo(7, 12); g.lineTo(41, 36); g.moveTo(41, 12); g.lineTo(7, 36); g.stroke();
   } else if (id === 'catapult') {
-    g.beginPath(); g.roundRect(5, 13, 18, 10, 2); g.fill(); g.stroke();
-    g.beginPath(); g.moveTo(5, 12); g.lineTo(21, 5); g.stroke();
+    g.beginPath(); g.roundRect(8, 22, 30, 17, 4); g.fill(); g.stroke();
+    g.lineWidth = 3; g.beginPath(); g.moveTo(8, 21); g.lineTo(34, 8); g.stroke();
+    g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(32, 6); g.lineTo(41, 7); g.lineTo(38, 15); g.closePath(); g.fill();
   } else if (id === 'zapper') {
-    g.beginPath(); g.moveTo(16, 3); g.lineTo(9, 14); g.lineTo(15, 14); g.lineTo(11, 25); g.lineTo(20, 12); g.lineTo(14, 12); g.closePath(); g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(27, 5); g.lineTo(14, 24); g.lineTo(24, 24); g.lineTo(18, 43); g.lineTo(35, 21); g.lineTo(25, 21); g.closePath(); g.fill(); g.stroke();
   } else if (id === 'stomper') {
-    g.beginPath(); g.moveTo(9, 4); g.lineTo(17, 4); g.lineTo(17, 17); g.lineTo(23, 17); g.lineTo(23, 23); g.lineTo(7, 23); g.closePath(); g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(15, 6); g.lineTo(29, 6); g.lineTo(29, 28); g.lineTo(39, 28); g.lineTo(39, 39); g.lineTo(11, 39); g.closePath(); g.fill(); g.stroke();
+    g.strokeStyle = '#ffd21f'; g.beginPath(); g.moveTo(11, 43); g.lineTo(39, 43); g.stroke();
   } else if (id === 'barricade') {
-    g.fillRect(4, 6, 20, 4); g.fillRect(4, 13, 20, 4); g.fillRect(7, 4, 3, 20); g.fillRect(18, 4, 3, 20);
-    g.strokeRect(4, 6, 20, 4); g.strokeRect(4, 13, 20, 4);
+    g.fillRect(6, 10, 36, 7); g.fillRect(6, 22, 36, 7); g.fillRect(11, 7, 5, 34); g.fillRect(32, 7, 5, 34);
+    g.strokeRect(6, 10, 36, 7); g.strokeRect(6, 22, 36, 7);
   } else if (id === 'hoist') {
-    g.beginPath(); g.moveTo(14, 4); g.lineTo(14, 24); g.moveTo(4, 8); g.lineTo(24, 8); g.moveTo(6, 8); g.lineTo(14, 16); g.lineTo(22, 8); g.stroke();
+    g.beginPath(); g.moveTo(24, 7); g.lineTo(24, 41); g.moveTo(7, 14); g.lineTo(41, 14); g.moveTo(10, 14); g.lineTo(24, 27); g.lineTo(38, 14); g.stroke();
+    g.fillStyle = '#ff6a3d'; g.fillRect(10, 17, 5, 7); g.fillStyle = '#5ad1ff'; g.fillRect(33, 17, 5, 7);
   } else {
-    g.beginPath(); g.arc(11, 15, 6, 0, Math.PI * 2); g.fill(); g.stroke();
-    g.strokeStyle = '#24ff7a'; g.beginPath(); g.moveTo(15, 13); g.lineTo(26, 9); g.stroke();
+    g.fillStyle = '#6b4a2b'; g.beginPath(); g.ellipse(19, 27, 10, 8, -0.2, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.beginPath(); g.arc(27, 21, 5, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(31, 22); g.lineTo(42, 26); g.stroke();
+    g.strokeStyle = '#24ff7a'; g.lineWidth = 3.2; g.beginPath(); g.moveTo(29, 19); g.lineTo(45, 11); g.stroke();
   }
   return c;
 }
 
 function drawWeaponIcon(wep) {
   const c = document.createElement('canvas');
-  c.width = c.height = 20;
+  c.width = c.height = 48;
   c.className = 'wep-canvas';
   const g = c.getContext('2d');
-  g.lineWidth = 1.8; g.strokeStyle = '#fff';
+  g.lineWidth = 2.8; g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = '#fff';
   if (wep === 'fizz') {
     g.fillStyle = '#d8b638';
-    g.beginPath(); g.roundRect(6, 5, 8, 12, 2); g.fill(); g.stroke();
-    g.fillStyle = '#3fd0ff'; g.fillRect(8, 2, 4, 3);
+    g.beginPath(); g.roundRect(14, 12, 20, 28, 5); g.fill(); g.stroke();
+    g.fillStyle = '#3fd0ff'; g.fillRect(19, 5, 10, 7); g.strokeRect(19, 5, 10, 7);
+    g.fillStyle = '#ffffff'; g.beginPath(); g.arc(21, 24, 2.5, 0, Math.PI * 2); g.arc(28, 30, 2, 0, Math.PI * 2); g.fill();
   } else {
     g.fillStyle = '#d2903d';
-    g.beginPath(); g.ellipse(10, 11, 7, 5, 0, 0, Math.PI * 2); g.fill(); g.stroke();
-    g.strokeStyle = '#7a3e12'; g.beginPath(); g.moveTo(6, 10); g.lineTo(14, 12); g.stroke();
+    g.beginPath(); g.ellipse(24, 26, 17, 11, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.fillStyle = '#ffd27a';
+    g.beginPath(); g.ellipse(24, 24, 13, 8, 0, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = '#7a3e12'; g.beginPath(); g.moveTo(15, 22); g.lineTo(33, 26); g.moveTo(24, 18); g.lineTo(24, 30); g.stroke();
   }
   return c;
 }
@@ -93,7 +103,9 @@ export function createHUD(root) {
     return d;
   });
   const wepIcons = { fizz: drawWeaponIcon('fizz'), pie: drawWeaponIcon('pie') };
-  let lastWepIco = '';
+  if (els.wepSlotFizz) els.wepSlotFizz.replaceChildren(wepIcons.fizz);
+  if (els.wepSlotPie) els.wepSlotPie.replaceChildren(wepIcons.pie);
+  let lastWep = '', wepSwapT = 0;
 
   function show(name) {
     root.dataset.state = name;
@@ -222,12 +234,13 @@ export function createHUD(root) {
 
   let dmgFlash = 0;
   function hurt() { dmgFlash = 1; }
-  let lastSlotMoney = -1, lastSlotBuild = null, lastSlotTrap = -1;
+  let lastSlotMoney = -1, lastSlotBuild = null, lastSlotTrap = -1, lastSlotLevel = -1, lastSlotMode = '';
   const setStyle = (k, el, prop, val) => { if (cache[k] === val) return; cache[k] = val; el.style[prop] = val; };
 
   function update(dt, S, v) {
     const P = S.player, W = S.waveDef;
-    const wLbl = S.mode === 'endless' ? `♾️ ENDLESS · WAVE ${S.wave + 1}` : S.mode === 'daily' ? `📅 DAILY · WAVE ${Math.min(S.wave + 1, WAVES_PER_LEVEL)}/${WAVES_PER_LEVEL}` : `LVL ${S.level} · WAVE ${Math.min(S.wave + 1, WAVES_PER_LEVEL)}/${WAVES_PER_LEVEL}`;
+    const totalW = wavesInLevel(S.level, S.mode);
+    const wLbl = S.mode === 'endless' ? `♾️ ENDLESS · WAVE ${S.wave + 1}` : S.mode === 'daily' ? `📅 DAILY · WAVE ${Math.min(S.wave + 1, totalW)}/${totalW}` : `LVL ${S.level} · WAVE ${Math.min(S.wave + 1, totalW)}/${totalW}`;
     set('waveNo', wLbl);
     set('waveName', W.name);
     const iq = Math.round(Math.min(0.96, Math.max(0, (S.level - 1) * 0.18 + S.wave * 0.025 - 0.02)) * 100);
@@ -264,17 +277,45 @@ export function createHUD(root) {
       set('shakeTxt', over ? 'ABOUT TO BLOW!!' : pct >= 1 ? 'MAX PRESSURE!' : `SHAKING ${Math.round(pct * 100)}%`);
     }
     set('weapon', WEAPONS[P.weapon].name);
-    if (els.wepIco && lastWepIco !== P.weapon) { lastWepIco = P.weapon; els.wepIco.replaceChildren(wepIcons[P.weapon] || wepIcons.fizz); }
+    if (lastWep && lastWep !== P.weapon) { wepSwapT = 1.4; set('wepSwap', `EQUIPPED: ${WEAPONS[P.weapon].name.toUpperCase()}`); }
+    lastWep = P.weapon;
+    wepSwapT = Math.max(0, wepSwapT - dt);
+    if (els.wepSwap) els.wepSwap.classList.toggle('on', wepSwapT > 0);
+    if (els.wepSlotFizz) els.wepSlotFizz.classList.toggle('active', P.weapon === 'fizz');
+    if (els.wepSlotPie) els.wepSlotPie.classList.toggle('active', P.weapon === 'pie');
     set('altName', `${WEAPONS[P.weapon].altName} (${WEAPONS[P.weapon].altCost})`);
     els.dashPip.classList.toggle('cd', P.dashCd > 0);
     els.mutePip.classList.toggle('off', v.muted);
     set('mutePip', v.muted ? 'MUTED M' : 'SOUND M');
 
-    if (lastSlotMoney !== S.money || lastSlotBuild !== v.build || lastSlotTrap !== v.trap) {
-      lastSlotMoney = S.money; lastSlotBuild = v.build; lastSlotTrap = v.trap;
-      slots.forEach((s, i) => { s.classList.toggle('sel', v.build && v.trap === i); s.classList.toggle('poor', S.money < TRAPS[i].cost); });
+    if (lastSlotMoney !== S.money || lastSlotBuild !== v.build || lastSlotTrap !== v.trap || lastSlotLevel !== S.level || lastSlotMode !== S.mode) {
+      lastSlotMoney = S.money; lastSlotBuild = v.build; lastSlotTrap = v.trap; lastSlotLevel = S.level; lastSlotMode = S.mode;
+      slots.forEach((s, i) => {
+        const T = TRAPS[i];
+        const locked = S.mode === 'campaign' && T.unlockLevel && S.level < T.unlockLevel;
+        s.classList.toggle('sel', v.build && v.trap === i);
+        s.classList.toggle('poor', !locked && S.money < T.cost);
+        s.classList.toggle('locked', !!locked);
+        const cEl = s.querySelector('.c');
+        if (cEl) cEl.textContent = locked ? `🔒 L${T.unlockLevel}` : String(T.cost);
+      });
+    }
+    if (v.build) {
+      const T = TRAPS[v.trap];
+      set('buildBanner', `BUILD: ${T.name} [${T.mount}] — ${T.blurb} · LMB place · R rotate · E/U upgrade · X sell · B exit`);
     }
     els.buildBanner.classList.toggle('on', v.build);
+
+    if (els.onboardTip) {
+      let msg = '';
+      if (S.level === 1 && S.wave === 0) {
+        if (S.phase === 'build' && S.traps.length === 0) msg = '🛡️ Step 1: Protect the Beer Fridge! Press [B] or [1–4] + LMB to place a starter trap';
+        else if (S.phase === 'build') msg = `🚀 Step 2: Press [G] to send Wave 1 now (pests arrive in ${Math.ceil(S.buildT)}s)`;
+        else if (S.phase === 'wave') msg = '🔫 Step 3: Shoot [LMB] · Alt-fire [RMB] · Swap weapon [Q] · Watch the pest doors!';
+      }
+      set('onboardTip', msg);
+      els.onboardTip.classList.toggle('on', !!msg);
+    }
 
     // reticle: screen centre in lock mode, the cursor in drag mode
     const ch = els.crosshair;

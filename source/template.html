@@ -29,16 +29,20 @@
     <div class="banner" data-bind="banner"></div>
     <div class="commentary" data-bind="commentary"></div>
     <div class="toasts" data-bind="toasts"></div>
-    <div class="crosshair" data-bind="crosshair"><i></i><span class="place-tip" data-bind="placeTip"></span></div>
+    <div class="crosshair" data-bind="crosshair"><i></i><span class="place-tip" data-bind="placeTip"></span><span class="wep-swap-tip" data-bind="wepSwap"></span></div>
     <div class="shake-gauge" data-bind="shakeGauge" hidden><span data-bind="shakeTxt">SHAKING...</span><div class="bar"><i data-bind="shakeBar"></i></div></div>
     <div class="panel player-panel">
       <div class="hp-row"><span>Bazza</span><div class="bar hp-bar"><i data-bind="hpBar"></i></div></div>
       <div class="hp-row"><span>Fizz</span><div class="bar fizz-bar"><i data-bind="fizzBar"></i></div></div>
-      <div class="weapon-row"><span class="wep-ico" data-bind="wepIco"></span><b data-bind="weapon">El in Pea Fizz Cannon</b> <small>[Q/Wheel] swap · [RMB] <span data-bind="altName">Can Bomb</span></small></div>
+      <div class="weapon-row">
+        <div class="wep-slots"><span class="wep-slot" data-bind="wepSlotFizz" title="El in Pea Fizz Cannon"></span><span class="wep-slot" data-bind="wepSlotPie" title="Mince Pie Launcher"></span></div>
+        <b data-bind="weapon">El in Pea Fizz Cannon</b> <small>[Q/Wheel] swap · [RMB] <span data-bind="altName">Shaken Can Bomb</span></small>
+      </div>
       <div class="pips"><span class="pip" data-bind="dashPip">DASH ⇧</span><span class="pip" data-bind="mutePip">SOUND M</span></div>
     </div>
+    <div class="onboard-tip" data-bind="onboardTip"></div>
     <div class="hotbar" data-bind="hotbar"></div>
-    <div class="build-banner" data-bind="buildBanner">BUILD MODE · <b>LMB</b> place · <b>E/U</b> upgrade · <b>R</b> rotate · <b>X</b>/<b>RMB</b> sell · <b>B</b> exit</div>
+    <div class="build-banner" data-bind="buildBanner"></div>
     <div class="control-hint" data-bind="controlHint">
       <button class="x" data-act="dismissHint" aria-label="Dismiss">×</button>
       <div class="mode" data-bind="modeLine"></div>

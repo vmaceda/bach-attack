@@ -1,0 +1,173 @@
+[TRAP] Wet Decking: Freshly hosed. Pests skid sideways — R sets the skid.
+[TRAP] Flying Jandal: Spring-loaded launcher fires a giant spinning jandal across the lane. Wall mount.
+[TRAP] Sausage Sizzle: Steam warning, then a scorching burst. Bread not included.
+[TRAP] Yeast Spread Floor: You either love it or you're stuck in it. Heavy slow.
+[TRAP] No. 8 Wire Gate: Farm gate on a No. 8 wire hinge. Ceiling mount. Crush + stun.
+[TRAP] Chilly Bin Launcher: Spring-loaded chilly bin lid. Pests go up. R picks where they come down.
+[TRAP] Electric Fence: Hot-wired No. 8 wire. Zaps everything in front of it. Wall mount.
+[TRAP] Gumboot Stomper: A giant gumboot on a piston. Fast, angry stomping. Ceiling mount.
+[TRAP] Pallet Barricade: Blocks lanes and funnels pests into killboxes. Raiders & trapped pests can smash it.
+[TRAP] Whirligig Clothesline AA: Auto-spinning clothesline AA turret. Rapid-fires pegs & socks at flyers! Floor or roof.
+[TRAP] Laser Kiwi Scarecrow: Iconic Laser Kiwi AA tower. Zaps flyers from afar — targets Shaggy Shamans first! Floor or roof.
+[PEST] Chip-Thief Seagull
+[PEST] Swooping Magpie
+[PEST] Shaggy Shaman
+[PEST] Pine-Cone Possum
+[PEST] Dairy Ram Raider
+[PEST] Feral Ride-On Mower
+[PEST] Feral Pūkeko
+[PEST] Spiky Hedgehog
+[PEST] Cheeky Alpine Kea
+[PEST] Wētā Broodmother
+[PEST] Wētāling
+[PEST] The Council Inspector
+[PEST] Backcountry Red Ute
+[PEST] Sheepdog Pip
+[BOON] No. 8 Wire Upgrade: +15% trap damage
+[BOON] Duct-Tape Springs: -10% trap cooldowns
+[BOON] Op-Shop Haggler: +15% shrapnel from every kill
+[BOON] Extra Fizzy El in Pea: +20% Fizz, pie & can damage
+[BOON] Bottomless Bottle: +15 max Fizz & +30% Fizz regen
+[BOON] Mates Rates: -10% trap & upgrade prices
+[BOON] Ghost Chip Loyalty Card: Ghost Chips charges 25% faster
+[BOON] Big Yeet Energy: +20% knockback on everything
+[BOON] Mince & Cheese Pie: +25 max HP for Bazza
+[BOON] Dairy Run: Instantly +5 beers in the fridge (and +2 max)
+[BOON] Lotto Scratchie: Instantly +400 shrapnel
+[PERK] Bulk Shrapnel: +100 starting shrapnel per rank
+[PERK] WD-40 Springs: -8% trap cooldown per rank
+[PERK] 2-Litre Bottle: +20 max Fizz & +2/s regen per rank
+[PERK] MitarTin Timber: -15 Pallet Barricade cost per rank
+[PERK] Extra Ghost Scoop: +1.0s Ghost Chips duration per rank
+[MUTATOR] TURBO ARVO: +22% pest speed!
+[MUTATOR] LOW-GRAVITY GULLS: Extra knockback & floaty yeets!
+[MUTATOR] ALPHA STAMPEDE: Extra Feral Alpha elites!
+[MUTATOR] HEAVY METAL: More Armored & Fireproof pests!
+[MUTATOR] SHRAPNEL FRENZY: +50% shrapnel drops!
+[CALLOUT] Sweet As!
+[CALLOUT] Chur!
+[CALLOUT] Tu meke!
+[CALLOUT] Choice Bro!
+[CALLOUT] Mean As!
+[CALLOUT] Good As Gold!
+[CALLOUT] Full Send!
+[CALLOUT] Hard Out!
+[CALLOUT] Stoked!
+[CALLOUT] ABSOLUTE UNIT!
+[CALLOUT] She'll Be Right!
+[CALLOUT] BUZZY AS!
+[src/hud.js] set('waveNo', wLbl)
+[src/hud.js] set('waveName', W.name)
+[src/hud.js] set('levelName', `${S.layout.name} · PEST IQ ${iq}${iq >= 50 ? ' 🧠' : ''}`)
+[src/hud.js] set('waveStatus', `Build time: <b>${Math.ceil(S.buildT)}s</b> — press <kbd>G</kbd> to send 'em early`, true)
+[src/hud.js] set('wavePreview', 'Incoming: ' + Object.entries(counts).map(([t, n]) => `<span>${ICON[t]} ${n}× ${ENEMIES[t].name}</span>`).join(''), true)
+[src/hud.js] set('waveStatus', `Pests remaining: <b>${left}</b> / ${S.waveTotal}`, true)
+[src/hud.js] set('wavePreview', '', true)
+[src/hud.js] set('waveStatus', 'Level sorted! Packing the traps into the ute…')
+[src/hud.js] set('wavePreview', '', true)
+[src/hud.js] set('waveStatus', 'The chilly bin\'s empty…')
+[src/hud.js] set('wavePreview', '', true)
+[src/hud.js] set('money', String(S.money))
+[src/hud.js] set('fridgeTxt', `${S.fridge}/${S.fridgeMax}`)
+[src/hud.js] set('shakeTxt', over ? 'ABOUT TO BLOW!!' : pct >= 1 ? 'MAX PRESSURE!' : `SHAKING ${Math.round(pct * 100)}%`)
+[src/hud.js] set('weapon', WEAPONS[P.weapon].name)
+[src/hud.js] set('wepSwap', `EQUIPPED: ${WEAPONS[P.weapon].name.toUpperCase()}`)
+[src/hud.js] set('altName', `${WEAPONS[P.weapon].altName} (${WEAPONS[P.weapon].altCost})`)
+[src/hud.js] set('mutePip', v.muted ? 'MUTED M' : 'SOUND M')
+[src/hud.js] set('buildBanner', `BUILD: ${T.name} [${T.mount}] — ${T.blurb} · LMB place · R rotate · E/U upgrade · X sell · B exit`)
+[src/hud.js] set('onboardTip', msg)
+[src/hud.js] set('placeTip', txt)
+[src/hud.js] set('placeTip', '')
+[src/hud.js] set('modeLine', v.mode === 'touch' ? '📱 Touch Controls active' : v.mode === 'lock' ? (v.locked ? '🖱 Mouse Look active · Esc/Tab frees the cursor' : '🖱 Click canvas for Mouse
+[src/hud.js] set('otherMode', v.mode === 'lock' ? 'drag-orbit' : 'mouse-look')
+[src/hud.js] set('touchState', v.touch ? 'On' : 'Off')
+[src/hud.js] set('hudMinState', v.hudMin ? 'On' : 'Off')
+[src/hud.js] set('invYState', v.invertY ? 'On' : 'Off')
+[src/hud.js] set('sensState', `${(v.sensScale || 1).toFixed(1)}×`)
+[src/hud.js] set('streak', C.streak > 1 ? `×${C.streak} COMBO STREAK` : '')
+[src/hud.js] set('deadMsg', P.dead ? `Do you still have that Ghost Chip Bro Back in ${Math.ceil(P.respawnT)}…` : P.freezeT > 0 ? `FROZEN SOLID! ${P.freezeT.toFixed(1)}s` : '')
+[src/hud.js] set('chipText', S.rain.active ? 'SPOOKY!' : ready ? 'READY! PRESS' : `GHOST CHIPS ${Math.floor(cf * 100)}%`)
+[src/hud.js] set('feverText', F.active ? `🔥 FEVER ${F.t.toFixed(1)}s` : `FEVER ${Math.floor(fp)}%`)
+[src/hud.js] set('overTitle', 'YEAH, NAH…')
+[src/hud.js] set('overSub', `The pests cleaned out the fridge at ${S.layout.name}. Harden up and have another crack.`)
+[src/hud.js] set('overScore', `SCORE ${score.toLocaleString()}${res && res.isBest ? ' · NEW BEST!' : ''}`)
+[src/hud.js] set('overStats', `${extra}<span>Waves survived</span><b>${ws}</b><span>Pests sorted</span><b>${S.stats.kills}</b><span>Yeeted into the compost</span><b>${S.stats.yeets}</b><span
+[src/hud.js] set('boonTitle', `WAVE ${S.wave} SORTED — PICK A BOON`)
+[src/hud.js] set('boonOwned', owned.length ? `Active this run: ${owned.join(' · ')}` : 'First upgrade of the run!')
+[src/hud.js] set('titleTinnies', String(meta.tinnies))
+[src/hud.js] set('titleDaily', d ? `✓ ${d.best.toLocaleString()} · 🔥${meta.streak}` : `🔥 ${meta.streak}`)
+[src/hud.js] set('titleEndless', `Best: W${meta.endlessBest}`)
+[src/hud.js] set('recSummary', `Lifetime: ${meta.life.runs} runs · ${meta.life.kills} sorted · ${meta.life.yeets} yeeted · Endless Best W${meta.endlessBest} · Streak 🔥${meta.streak}`)
+[src/hud.js] set('recAchCount', `(${done}/${ACHIEVEMENTS.length})`)
+[src/hud.js] set('clearTitle', `LEVEL ${S.level} SORTED!`)
+[src/hud.js] set('clearSub', `${S.layout.name} defended — earned ${t} Golden Tinn${t > 1 ? 'ies' : 'y'}!`)
+[src/hud.js] set('clearTinnies', '🍺'.repeat(t) + '☆'.repeat(5 - t))
+[src/hud.js] set('clearStats', `<span>Beers left</span><b>${S.fridge}/${S.fridgeMax}</b><span>Clear time</span><b>${Math.round(S.levelElapsed)}s</b><span>Golden Tinnies</span><b>+${t}</b><spa
+[src/hud.js] set('clearBank', String(meta.tinnies))
+[src/hud.js] set('titleTinnies', String(meta.tinnies))
+[src/hud.js] set('wbTinnies', String(meta.tinnies))
+[src/hud.js] set('clearBank', String(meta.tinnies))
+[src/hud.js] set('fsTitleState', label)
+[src/hud.js] set('fsPauseState', label)
+[src/hud.js] set('landState', on ? 'On' : 'Off')
+[src/hud.js] set('vibState', on ? 'On' : 'Off')
+[src/render/view.js] bazzaSay(list, force) { if (!force && t - lastSpeech < 2.5) return
+[src/render/view.js] hud.speech(text, bazzaPos, 'bazza', 1.9)
+[src/render/view.js] bazzaSay(['Quick smoko break, bro.', 'Chur, herbal Kiwi calm.', 'Just sparkin\' one up.'], true)
+[src/render/view.js] bazzaSay(['Check out this bubble, mate!', 'Hubba hubba!', 'Sweet as, bro!'], true)
+[src/render/view.js] bazzaSay(BAZZA_IDLE, true)
+[src/render/view.js] hud.floater('POP!', 'crit', ip.x, ip.y + 2.2, ip.z)
+[src/render/view.js] hud.speech(text, () => { const v = enemies.get(id)
+[src/render/view.js] hud.floater(fp.kaiju ? 'MEGA SHARK CHOMP!' : ['CHOMP!', 'SHARK BAIT!', 'EEL SNACK!'][Math.floor(Math.random() * 3)], 'yeet', fp.x, Math.max(-5.2, ay + 1.2), fp.z)
+[src/render/view.js] hud.floater(fp.kaiju ? 'GIANT COMPOST WORM!!' : ['GULPED!', 'WORM FOOD!', 'COMPOSTED, BRO!'][Math.floor(Math.random() * 3)], 'yeet', fp.x, Math.max(-5.2, ay + 1.3), fp.z)
+[src/render/view.js] hud.floater(['SHREDDED!', 'MULCHED!', 'LAWN DART!'][Math.floor(Math.random() * 3)], 'yeet', fp.x, -5.0, fp.z)
+[src/render/view.js] hud.floater(['COMPOSTED!', 'WORM FOOD!', 'YEET!'][Math.floor(Math.random() * 3)], 'yeet', fp.x, -5.2, fp.z)
+[src/render/view.js] hud.floater(['GLOOP! 👍', 'MUD BATH!', 'MELTED!'][Math.floor(Math.random() * 3)], 'yeet', fp.x, -5.0, fp.z)
+[src/render/view.js] bazzaSay('Aw, bugger!', true)
+[src/render/view.js] hud.floater('OVER-SHAKEN!', 'yeet', e.x, e.y + 0.8, e.z)
+[src/render/view.js] hud.floater((e.charge || 0) >= 0.9 ? 'MAX FIZZ BOOM!' : 'FIZZ BOOM!', 'crit', e.x, e.y + 1.2, e.z)
+[src/render/view.js] hud.floater('GRAVY ROOT 3s!', 'trap', e.x, e.y + 1.0, e.z)
+[src/render/view.js] hud.floater('STOP WORK!', 'yeet', e.x, e.y + 2.4, e.z)
+[src/render/view.js] hud.floater('CLIPBOARD!', 'trap', e.x, e.y + 0.5, e.z)
+[src/render/view.js] hud.floater('OFF BALANCE!', 'crit', e.x, e.y + 0.8, e.z)
+[src/render/view.js] hud.floater('DEMOLITION ORDER!', 'yeet', e.x, e.y + 0.9, e.z)
+[src/render/view.js] hud.floater(e.heavy ? 'CONDEMNED! (SLOW)' : 'RED TAPED! (SLOW)', 'yeet', e.x, e.y + 0.4, e.z)
+[src/render/view.js] hud.floater(String(Math.round(e.dmg)), e.crit ? 'crit' : (e.src in TRAP_BY_ID ? 'trap' : ''), e.x, e.y, e.z)
+[src/render/view.js] hud.floater('CRACKER!', 'crit', e.x, e.y + 0.5, e.z)
+[src/render/view.js] bazzaSay(killChain === 8 ? 'UNSTOPPABLE, BRO!' : BAZZA_HYPE, true)
+[src/render/view.js] hud.floater('+' + e.bounty + (e.mult > 1 ? ` ×${e.mult}` : ''), e.mult > 1 ? 'crit' : 'money', e.x, e.y + 1.4, e.z)
+[src/render/view.js] hud.speech(line, () => (fp.v && fp.t <= 1.2 ? { x: fp.x, y: fp.y + 1.4, z: fp.z } : null), 'pest', 1.2)
+[src/render/view.js] hud.floater('YEET!', 'yeet', e.x, -1.5, e.z)
+[src/render/view.js] hud.callout(e.text, `${e.chain} +${e.bonus}`)
+[src/render/view.js] bazzaSay(BAZZA_HYPE)
+[src/render/view.js] hud.floater(`${e.n}-HIT COMBO`, 'crit', e.x, e.y + 2, e.z)
+[src/render/view.js] hud.floater(e.text, 'crit', e.x, e.y, e.z)
+[src/render/view.js] hud.floater('BBQ KABOOM!', 'crit', e.x, e.y + 1.8, e.z)
+[src/render/view.js] hud.floater('WASP SWARM!', 'crit', e.x, e.y + 1.8, e.z)
+[src/render/view.js] hud.floater('LIVE WIRE ZAP!', 'crit', e.x, e.y + 1.8, e.z)
+[src/render/view.js] hud.floater(e.who === 'pest' ? 'WARPED BACK!' : 'PORTAL!', 'crit', e.tx, e.ty + 1.8, e.tz)
+[src/render/view.js] hud.floater('+' + e.v, 'money', e.x, e.y + 0.4, e.z)
+[src/render/view.js] hud.toast(`Yeah, nah! A ${name} nicked ${e.dmg} beer${e.dmg > 1 ? 's' : ''} (${e.left} left)`, 'deny')
+[src/render/view.js] hud.speech(line, () => ({ x: S.layout.goal.x, y: 3, z: S.layout.goal.z }), 'pest', 2.2)
+[src/render/view.js] bazzaSay(['OI! GET BACK HERE!', 'NOT ME BEERS!!', 'Yeah, nah!'], false)
+[src/render/view.js] hud.floater(`-${e.dmg} 🍺 HAHAHA!`, 'yeet', S.layout.goal.x, 2.6, S.layout.goal.z + 1)
+[src/render/view.js] hud.banner(`WAVE ${e.wave + 1}: ${e.name.toUpperCase()}`, e.mutator ? `⚡ ${e.mutator.name} — ${e.mutator.desc}` : 'Here they come — chuck another snag on!', e.mutator ? e
+[src/render/view.js] hud.banner(`LEVEL ${e.level} SORTED!`, 'Chucking the traps in the ute — new bach incoming…', '#4dff7a')
+[src/render/view.js] hud.banner(`LEVEL ${e.level}`, `${e.name}${S.layout.forks ? ' · watch the forks — they\'ll take the other path' : ''}`, '#ffd21f')
+[src/render/view.js] hud.toast(`Traps refunded: +${e.refund} shrapnel · fridge restocked from the dairy`)
+[src/render/view.js] hud.banner('WAVE CLEARED — CHUR!', `+${e.bonus} shrapnel · build up, then press G`, '#4dff7a')
+[src/render/view.js] bazzaSay(BAZZA_HURT)
+[src/render/view.js] hud.toast('Do you still have that Ghost Chip Bro Respawning…', 'deny')
+[src/render/view.js] hud.toast(e.text)
+[src/render/view.js] hud.toast(e.text)
+[src/render/view.js] hud.toast(e.text, 'deny')
+[src/render/view.js] hud.floater('SHEEPDOG PIP!', 'trap', e.x, e.y + 1.4, e.z)
+[src/render/view.js] hud.banner('Bugger.', 'The Good Keen Bushie surveys the wreck', '#ff6a3d')
+[src/render/view.js] hud.speech('Bugger.', () => bushie.visible ? { x: bushie.position.x, y: bushie.position.y + 2.0, z: bushie.position.z } : null, 'bazza', 3.4)
+[src/render/view.js] hud.floater('ALPHA!', 'crit', e.x, 1.8, e.z)
+[src/render/view.js] hud.floater(AFFIXES[e.affix].label, 'trap', e.x, 1.6, e.z)
+[src/render/view.js] hud.floater('SLAP!', 'trap', e.x, e.y + 0.6, e.z)
+[src/render/view.js] hud.floater(label, 'yeet', e.x, e.y + 1.8, e.z)
+[src/render/view.js] bazzaSay(['Oi, cheater!', 'They\'re learning!', 'Clever little...', 'That\'s not fair!'])
+[src/render/view.js] hud.floater('BAAAA-CHUR BRO!', 'yeet', e.x, (e.y || 0) + 2.0, e.z)
+[src/render/view.js] hud.floater(e.trapped ? 'WOOL-SPLOSION! +35' : 'WOOL-SPLOSION!', 'crit', e.x, e.y + 1.8, e.z)

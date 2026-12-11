@@ -1,0 +1,112 @@
+{
+  "levels": [
+    {
+      "level": 1,
+      "name": "The Suburban Bach Chokepoint",
+      "widthM": 30,
+      "depthM": 61,
+      "doors": 2,
+      "meanRouteM": 48.2,
+      "spawnToNearestDoorM": 51.1,
+      "buildTimerS": 45
+    },
+    {
+      "level": 2,
+      "name": "Gazza's Sleepout, Te Puke",
+      "widthM": 54,
+      "depthM": 207,
+      "doors": 3,
+      "meanRouteM": 612.5,
+      "spawnToNearestDoorM": 197.8,
+      "buildTimerS": 45
+    },
+    {
+      "level": 3,
+      "name": "Cousin Wayne's Crib, Whitianga",
+      "widthM": 48,
+      "depthM": 179,
+      "doors": 2,
+      "meanRouteM": 420.9,
+      "spawnToNearestDoorM": 169.7,
+      "buildTimerS": 45
+    },
+    {
+      "level": 4,
+      "name": "Uncle Dave's Bach (Unconsented), Ōakura",
+      "widthM": 52,
+      "depthM": 169,
+      "doors": 3,
+      "meanRouteM": 362.1,
+      "spawnToNearestDoorM": 159.7,
+      "buildTimerS": 45
+    },
+    {
+      "level": 5,
+      "name": "Nana's Sleepout, Raglan",
+      "widthM": 50,
+      "depthM": 197,
+      "doors": 3,
+      "meanRouteM": 486.7,
+      "spawnToNearestDoorM": 187.7,
+      "buildTimerS": 45
+    },
+    {
+      "level": 6,
+      "name": "The Johnsons' Sleepout, Kaikōura",
+      "widthM": 48,
+      "depthM": 203,
+      "doors": 2,
+      "meanRouteM": 456.1,
+      "spawnToNearestDoorM": 193.8,
+      "buildTimerS": 45
+    },
+    {
+      "level": 7,
+      "name": "Cousin Wayne's Glamping Disaster, Whangamatā",
+      "widthM": 48,
+      "depthM": 193,
+      "doors": 2,
+      "meanRouteM": 427,
+      "spawnToNearestDoorM": 183.8,
+      "buildTimerS": 45
+    },
+    {
+      "level": 8,
+      "name": "Nana's Sleepout, Paekākāriki",
+      "widthM": 46,
+      "depthM": 177,
+      "doors": 3,
+      "meanRouteM": 373.5,
+      "spawnToNearestDoorM": 167.7,
+      "buildTimerS": 45
+    }
+  ],
+  "l1IdleBuildWaitS": 45,
+  "l1TimeToFirstPestAfterWaveS": 3.7,
+  "l1TotalPassiveWaitS": 48.7,
+  "twoMinRef": {
+    "kills": 5,
+    "yeets": 0,
+    "combos": 22,
+    "firstContactT": 4.8
+  },
+  "onePlanTest": {
+    "fixedPlanMaxCleared": 0,
+    "runs": [
+      {
+        "seed": 4207,
+        "levelsCleared": 0,
+        "lostAtLevel": 1,
+        "lostAtWave": 2
+      },
+      {
+        "seed": 5113,
+        "levelsCleared": 0,
+        "lostAtLevel": 1,
+        "lostAtWave": 2
+      }
+    ]
+  },
+  "trapCount": 11,
+  "enemyCount": 14
+}

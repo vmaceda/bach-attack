@@ -7,12 +7,16 @@
   "type": "module",
   "description": "BACH ATTACK! \u2014 single-file third-person trap-defence game (three.js, esbuild one-file build)",
   "scripts": {
-    "build": "node build.mjs && cp dist/index.html ../index.html && mkdir -p dist/music dist/sfx && cp ../music/*.mp3 dist/music/ && cp ../sfx/*.mp3 dist/sfx/",
+    "build": "node build.mjs",
     "build:readable": "node build.mjs --readable",
     "soak": "node tools/soak.mjs",
     "balance": "node tools/balance.mjs 4207 --shoot",
     "smoke": "node tools/smoke.mjs",
-    "shots": "node tools/poses.mjs"
+    "shots": "node tools/poses.mjs",
+    "playtest": "node tools/playtest.mjs",
+    "metrics": "node tools/metrics.mjs",
+    "check": "node tools/check.mjs",
+    "evidence": "node tools/evidence.mjs"
   },
   "dependencies": {
     "three": "0.180.0"

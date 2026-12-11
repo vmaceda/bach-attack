@@ -9,7 +9,7 @@
 // The renderer never mutates state; the controller only talks to the sim through cmd.
 import {
   PLAYER, WEAPONS, FIZZ, TRAPS, TRAP_BY_ID, UPGRADE_COST_MUL, TRAP_TAG, WEAPON_TAG, ENEMIES, ECONOMY, PIT, SELL_REFUND, GRID, CALLOUTS,
-  WAVES_PER_LEVEL, waveFor, waveDifficulty, CHIPS, FEVER, WAVE_MUTATORS, BOONS, BOON_EVERY,
+  WAVES_PER_LEVEL, wavesInLevel, waveFor, waveDifficulty, CHIPS, FEVER, WAVE_MUTATORS, BOONS, BOON_EVERY,
 } from '../contracts.js';
 import { boxes, heightAt, collideCylinder, ceilingAt, raycast, solidAt, setLevelBoxes } from './world.js';
 import { classicLevel, generateLevel } from './levelgen.js';
@@ -57,7 +57,7 @@ export function createSim({ seed = 4207, classic = false, gen = false, perks = n
     if (nextSeed !== undefined) seed = nextSeed;
     if (nextMode) mode = nextMode;
     rng = mulberry32(seed);
-    const layout = (classic || (mode === 'campaign' && !gen)) ? classicLevel() : generateLevel(1, seed);
+    const layout = classic ? classicLevel() : generateLevel(1, seed);
     setLevelBoxes(layout.boxes);
     const PLAYER_SPAWN = layout.playerSpawn;
     S = {
@@ -188,6 +188,7 @@ export function createSim({ seed = 4207, classic = false, gen = false, perks = n
     const h = raycast(o, d, 45, 0, {}, 'rail'); // build over the porch railing
     if (!h) { q.reason = T.mount === 'ceil' ? 'Aim up at the carport ceiling, bro' : T.mount === 'wall' ? 'Aim at a wall, bro' : T.mount === 'any' ? 'Aim at a floor, deck, or roof, bro' : 'Aim at the ground, bro'; return q; }
     q.hit = true; q.x = h.x; q.y = h.y; q.z = h.z;
+    if (T.unlockLevel && S.mode === 'campaign' && S.level < T.unlockLevel) { q.reason = `Unlocks on Level ${T.unlockLevel}`; return q; }
     // existing trap under the reticle (for selling / upgrading)
     let near = null, nd = 2.2;
     for (const t of S.traps) {
@@ -283,6 +284,10 @@ export function createSim({ seed = 4207, classic = false, gen = false, perks = n
       rebuildNav();
     }
     ev('trap', { act: 'place', trap: tr });
+    if (S.level === 1 && S.wave === 0 && S.phase === 'build' && S.traps.length === 1 && S.buildT > 6) {
+      S.buildT = 6;
+      ev('msg', { text: 'Choice trap! Wave 1 incoming in 6s (or press G)', small: true });
+    }
     return tr;
   }
 
@@ -989,6 +994,8 @@ export function createSim({ seed = 4207, classic = false, gen = false, perks = n
     weta: { route: 0.7, jump: 0, dash: 0.3 },
     wetaling: { route: 0.85, jump: 1.1, dash: 1.1 },
     boss: { route: 0.5, jump: 0, dash: 0 },
+    ute: { route: 0.65, jump: 0, dash: 0.2 },
+    collie: { route: 0.95, jump: 0.9, dash: 0.85 },
   };
   const THREAT = { wet: 1.1, marmite: 1.4, sizzle: 2.2, jandal: 2.8, zapper: 2.2, gate: 2.8, catapult: 2.8, stomper: 2.3 };
   const FLOOR = new Set(['wet', 'marmite', 'sizzle', 'catapult']);
@@ -1039,7 +1046,7 @@ export function createSim({ seed = 4207, classic = false, gen = false, perks = n
     if (e.slowT > 0 && e.slowMul < 0.7) return; // Marmite / heavy slow pins pests so multi-trap combos land
     const smart = e.type === 'possum' ? Math.max(0.75, iq()) : iq();
     if (smart <= 0) return;
-    const T = IQ_TYPE[e.type];
+    const T = IQ_TYPE[e.type] || { route: 0.8, jump: 0, dash: 0.4 };
     // dodge incoming flying jandal projectiles
     for (const f of S.flyers) {
       const fx = e.x - f.x, fz = e.z - f.z, d = Math.hypot(fx, fz);
@@ -1258,31 +1265,38 @@ export function createSim({ seed = 4207, classic = false, gen = false, perks = n
           if (e.hp <= 0) { kill(e, 'sizzle'); continue; }
         }
       }
-      // ---- navigation: use 2m flow-field around Pallet Barricades when any exist, else multi-route waypoints
+      // ---- navigation: use 2m flow-field around Pallet Barricades OR whenever a ground pest is knocked off-route
+      e.navFallbackT = Math.max(0, (e.navFallbackT || 0) - h);
       const hasBarricades = S.barricadesCount > 0;
       const path = e.path, last = path.length - 1;
       let tx, tz;
-      if (!D.flyer && hasBarricades) {
-        const cx = Math.floor(e.x / GRID) * GRID + 1, cz = Math.floor(e.z / GRID) * GRID + 1;
-        const nxt = navNext.get(`${cx},${cz}`);
-        if (nxt) {
-          const nxt2 = navNext.get(`${nxt.x},${nxt.z}`);
-          tx = nxt2 ? (nxt.x + nxt2.x) * 0.5 : nxt.x;
-          tz = nxt2 ? (nxt.z + nxt2.z) * 0.5 : nxt.z;
-        } else {
-          tx = S.layout.goal.x; tz = S.layout.goal.z;
+      const cx = Math.floor(e.x / GRID) * GRID + 1, cz = Math.floor(e.z / GRID) * GRID + 1;
+      let nxt = (!D.flyer && (hasBarricades || e.navFallbackT > 0)) ? navNext.get(`${cx},${cz}`) : null;
+      if (!nxt && !D.flyer && (hasBarricades || e.navFallbackT > 0)) {
+        for (const [ox, oz] of [[GRID, 0], [-GRID, 0], [0, GRID], [0, -GRID]]) {
+          const alt = navNext.get(`${cx + ox},${cz + oz}`);
+          if (alt) { nxt = alt; break; }
         }
+      }
+      if (nxt) {
+        const nxt2 = navNext.get(`${nxt.x},${nxt.z}`);
+        tx = nxt2 ? (nxt.x + nxt2.x) * 0.5 : nxt.x;
+        tz = nxt2 ? (nxt.z + nxt2.z) * 0.5 : nxt.z;
       } else {
-        let A = e.wp > 0 ? path[e.wp - 1] : e.start, B = path[e.wp];
-        let abx = B.x - A.x, abz = B.z - A.z, L2 = abx * abx + abz * abz || 1;
-        let tt = ((e.x - A.x) * abx + (e.z - A.z) * abz) / L2;
-        if (e.wp < last && (tt > 0.94 || Math.hypot(B.x - e.x, B.z - e.z) < 1.8 || Math.hypot(path[e.wp + 1].x - e.x, path[e.wp + 1].z - e.z) < Math.hypot(B.x - e.x, B.z - e.z))) {
-          e.wp++; A = B; B = path[e.wp];
-          abx = B.x - A.x; abz = B.z - A.z; L2 = abx * abx + abz * abz || 1;
-          tt = ((e.x - A.x) * abx + (e.z - A.z) * abz) / L2;
+        if (hasBarricades && !D.flyer && !e.navFallbackT) {
+          tx = S.layout.goal.x; tz = S.layout.goal.z;
+        } else {
+          let A = e.wp > 0 ? path[e.wp - 1] : e.start, B = path[e.wp];
+          let abx = B.x - A.x, abz = B.z - A.z, L2 = abx * abx + abz * abz || 1;
+          let tt = ((e.x - A.x) * abx + (e.z - A.z) * abz) / L2;
+          if (e.wp < last && (tt > 0.94 || Math.hypot(B.x - e.x, B.z - e.z) < 1.8 || Math.hypot(path[e.wp + 1].x - e.x, path[e.wp + 1].z - e.z) < Math.hypot(B.x - e.x, B.z - e.z))) {
+            e.wp++; A = B; B = path[e.wp];
+            abx = B.x - A.x; abz = B.z - A.z; L2 = abx * abx + abz * abz || 1;
+            tt = ((e.x - A.x) * abx + (e.z - A.z) * abz) / L2;
+          }
+          const la = Math.min(1, Math.max(0, tt) + 2.5 / Math.sqrt(L2));
+          tx = e.wp === last && la >= 1 ? B.x : A.x + abx * la; tz = e.wp === last && la >= 1 ? B.z : A.z + abz * la;
         }
-        const la = Math.min(1, Math.max(0, tt) + 2.5 / Math.sqrt(L2));
-        tx = e.wp === last && la >= 1 ? B.x : A.x + abx * la; tz = e.wp === last && la >= 1 ? B.z : A.z + abz * la;
       }
       // ---- enemies randomly choose to use nearby purple warp portals
       if (!D.boss && e.warpCd <= 0 && S.layout.portals && S.layout.portals.length) {
@@ -1687,9 +1701,12 @@ export function createSim({ seed = 4207, classic = false, gen = false, perks = n
           }
         }
         const moved = Math.hypot(e.x - e.lastX, e.z - e.lastZ);
-        if (e.stunT <= 0 && (moved < 0.35 * h || (bonk && e.onGround))) e.stuckT += h * (bonk ? 2 : 1);
+        const toX = tx - e.x, toZ = tz - e.z, toL = Math.hypot(toX, toZ) || 1;
+        const prog = ((e.x - e.lastX) * toX + (e.z - e.lastZ) * toZ) / toL;
+        if (e.stunT <= 0 && (moved < 0.35 * h || (bonk && e.onGround) || (!e.forced && !D.ute && e.stuckT > 0.2 && prog < 0.15 * speed * h))) e.stuckT += h * (bonk ? 2 : 1);
         else e.stuckT = Math.max(0, e.stuckT - h * 2);
         e.lastX = e.x; e.lastZ = e.z;
+        if (e.stuckT > 1.2 && !D.flyer && !e.forced) e.navFallbackT = 3.5;
         if (e.stuckT > 0.85 && e.stunT <= 0 && e.onGround && !e.onWet) {
           e.vy = 5.4; e.onGround = false;
         }
@@ -1717,8 +1734,9 @@ export function createSim({ seed = 4207, classic = false, gen = false, perks = n
             if (under && (under.kind === 'roof' || under.kind === 'wall')) {
               const cx = (under.min[0] + under.max[0]) * 0.5;
               const offX = e.x >= cx ? 1 : -1;
-              e.vx = offX * Math.max(4.5, D.speed);
-              e.vy = 2.5; e.onGround = false;
+              e.vx = offX * Math.max(5.5, D.speed);
+              e.vy = 2.0; e.onGround = false;
+              e.sideX = offX; e.sideZ = 0; e.sideT = 0.85;
             }
           }
         } else if (e.onGround && e.vy <= 0 && y0 - g < 0.3 && y0 > g) { e.y = g; e.vy = 0; }
@@ -2275,10 +2293,10 @@ export function createSim({ seed = 4207, classic = false, gen = false, perks = n
         S.money += bonus;
         ev('waveClear', { wave: S.wave, bonus });
         S.wave++;
-        if (S.mode !== 'endless' && S.wave >= WAVES_PER_LEVEL) {
+        if (S.mode !== 'endless' && S.wave >= wavesInLevel(S.level, S.mode)) {
           const ff = S.fridge / S.fridgeMax;
           const beerPts = ff >= 0.85 ? 3 : ff >= 0.5 ? 2 : 1;
-          const par = WAVES_PER_LEVEL * ECONOMY.parWaveSec;
+          const par = wavesInLevel(S.level, S.mode) * ECONOMY.parWaveSec;
           const timePts = S.levelElapsed <= par ? 2 : S.levelElapsed <= par * 1.35 ? 1 : 0;
           const tinnies = Math.min(5, Math.max(1, beerPts + timePts));
           S.levelRating = tinnies;
@@ -2288,7 +2306,7 @@ export function createSim({ seed = 4207, classic = false, gen = false, perks = n
         }
         else {
           S.phase = 'build'; S.buildT = ECONOMY.build; planWave();
-          if (S.mode === 'endless' && S.wave % WAVES_PER_LEVEL === 0) {
+          if (S.mode === 'endless' && S.wave % 5 === 0) {
             S.fridge = Math.min(S.fridgeMax, S.fridge + ECONOMY.restock);
             ev('msg', { text: `Wave ${S.wave} survived! The dairy restocked +${ECONOMY.restock} beers` });
           }
@@ -2328,7 +2346,8 @@ export function createSim({ seed = 4207, classic = false, gen = false, perks = n
   // the upcoming wave is decided at the start of each build phase (deterministic per level seed) so the HUD can preview it
   function planWave() {
     const d = waveDifficulty(S.level, S.wave);
-    S.nextWave = waveFor(d, mulberry32((S.layout.seed * 31 + d * 977) | 0), S.mode === 'endless' ? S.wave % WAVES_PER_LEVEL === WAVES_PER_LEVEL - 1 : S.wave === WAVES_PER_LEVEL - 1);
+    const totalW = wavesInLevel(S.level, S.mode);
+    S.nextWave = waveFor(d, mulberry32((S.layout.seed * 31 + d * 977) | 0), S.mode === 'endless' ? S.wave % 5 === 4 : S.wave === totalW - 1);
     S.waveDef = S.nextWave;
   }
 

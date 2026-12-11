@@ -57,28 +57,35 @@ export function generateLevel(n, seed) {
   const pick = (a) => a[Math.floor(rnd() * a.length)];
   const even = (v) => Math.round(v / 2) * 2;
 
-  const w = even(R(46, 56));
+  const isL1 = n === 1;
+  const w = even(isL1 ? R(30, 34) : R(46, 56));
   const X0 = -Math.round(w / 2) + 2, X1 = X0 + w;
   const A = X0, Bx = X1; // flush with perimeter walls (no side margins)
   const Z0 = -32;
 
-  // ---- feature sequence (switchback mazes, 3-lane crossroads, overpasses, high bridges, splits, gullies & courtyards)
-  const feats = ['MAZE', 'GULLY', rnd() < 0.5 ? 'OVERPASS' : 'CARPORT', 'COURTYARD', 'SPLIT'];
-  const extra = RI(1, 2);
-  for (let i = 0; i < extra; i++) {
-    const branchCount = feats.filter((f) => f === 'SPLIT' || f === 'CROSSROAD').length;
-    const pool = branchCount < 2
-      ? ['MAZE', 'HIGH_BRIDGE', 'OVERPASS', 'COURTYARD', 'BRIDGE', 'GULLY', 'CARPORT', 'SPLIT', 'CROSSROAD']
-      : ['MAZE', 'HIGH_BRIDGE', 'OVERPASS', 'COURTYARD', 'BRIDGE', 'GULLY', 'CARPORT'];
-    feats.push(pick(pool));
+  // ---- feature sequence (compact 2-feature starter on Level 1, richer multi-feature layouts on Level 2+)
+  let feats;
+  if (isL1) {
+    feats = [rnd() < 0.5 ? 'OVERPASS' : 'CARPORT', 'GULLY'];
+    if (rnd() < 0.5) feats.reverse();
+  } else {
+    feats = ['MAZE', 'GULLY', rnd() < 0.5 ? 'OVERPASS' : 'CARPORT', 'COURTYARD', 'SPLIT'];
+    const extra = RI(1, 2);
+    for (let i = 0; i < extra; i++) {
+      const branchCount = feats.filter((f) => f === 'SPLIT' || f === 'CROSSROAD').length;
+      const pool = branchCount < 2
+        ? ['MAZE', 'HIGH_BRIDGE', 'OVERPASS', 'COURTYARD', 'BRIDGE', 'GULLY', 'CARPORT', 'SPLIT', 'CROSSROAD']
+        : ['MAZE', 'HIGH_BRIDGE', 'OVERPASS', 'COURTYARD', 'BRIDGE', 'GULLY', 'CARPORT'];
+      feats.push(pick(pool));
+    }
+    if (!feats.includes('OVERPASS') && !feats.includes('HIGH_BRIDGE')) feats[feats.length - 1] = rnd() < 0.5 ? 'OVERPASS' : 'HIGH_BRIDGE';
+    for (let i = feats.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [feats[i], feats[j]] = [feats[j], feats[i]]; }
   }
-  if (!feats.includes('OVERPASS') && !feats.includes('HIGH_BRIDGE')) feats[feats.length - 1] = rnd() < 0.5 ? 'OVERPASS' : 'HIGH_BRIDGE';
-  for (let i = feats.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [feats[i], feats[j]] = [feats[j], feats[i]]; }
 
   const boxes = [], pits = [], decorSigns = [], houses = [];
   const bands = []; // {z0, z1, pits:[[x0,x1]]}
   let z = Z0;
-  const spawnDepth = 12;
+  const spawnDepth = isL1 ? 8 : 12;
   bands.push({ z0: z, z1: z + spawnDepth, pits: [] });
   z += spawnDepth;
   const lane = []; // per feature {lx, exitLx?, branches?: [[{x,z},...]], pts?: [{x,z},...], z0, z1, type}
@@ -86,7 +93,7 @@ export function generateLevel(n, seed) {
   let prevExitX = (A + Bx) / 2;
   for (let k = 0; k < feats.length; k++) {
     const type = feats[k];
-    if (k > 0) { bands.push({ z0: z, z1: z + 6, pits: [] }); z += 6; } // junction: room to zig-zag around hedges/pits
+    if (k > 0) { const jg = isL1 ? 4 : 6; bands.push({ z0: z, z1: z + jg, pits: [] }); z += jg; } // junction: room to zig-zag around hedges/pits
     let len, lx;
     const f0 = z;
     if (type === 'MAZE') {
@@ -167,7 +174,7 @@ export function generateLevel(n, seed) {
       z = f0 + len;
       continue;
     } else if (type === 'GULLY') {
-      len = even(R(20, 28));
+      len = even(isL1 ? R(12, 16) : R(20, 28));
       const s = prevExitX < (A + Bx) / 2 ? 1 : -1; // alternate side across arena
       lx = s > 0 ? R(A + 6.5, Bx - 10.5) : R(A + 10.5, Bx - 6.5);
       lx = Math.round(lx * 2) / 2;
@@ -185,7 +192,7 @@ export function generateLevel(n, seed) {
       decorSigns.push({ lines: ['CAUTION:', 'COMPOST', 'GULLY'], x: (px0 + px1) / 2, y: 1.5, z: f0 - 0.62, ry: Math.PI });
     } else if (type === 'OVERPASS') {
       // Over-under timber overpass: pests march underneath (ceiling traps mount below), Bazza climbs side stairs to snipe from above!
-      len = even(R(14, 18));
+      len = even(isL1 ? 12 : R(14, 18));
       const preferRight = prevExitX < (A + Bx) / 2;
       lx = Math.round((preferRight ? R((A + Bx) / 2 + 1, Bx - 9) : R(A + 9, (A + Bx) / 2 - 1)) * 2) / 2;
       const ox0 = Math.max(A + 4, lx - 5), ox1 = Math.min(Bx - 4, lx + 5);
@@ -312,8 +319,9 @@ export function generateLevel(n, seed) {
     lane.push({ lx, exitLx: lx, z0: f0, z1: f0 + len, type });
     z = f0 + len;
   }
-  bands.push({ z0: z, z1: z + 4, pits: [] }); z += 4;
-  const goalDepth = 11;
+  const tailGap = isL1 ? 3 : 4;
+  bands.push({ z0: z, z1: z + tailGap, pits: [] }); z += tailGap;
+  const goalDepth = isL1 ? 8 : 11;
   bands.push({ z0: z, z1: z + goalDepth, pits: [] }); z += goalDepth;
   const Z1 = z;
 
@@ -335,11 +343,12 @@ export function generateLevel(n, seed) {
   boxes.push(B(X0 - 2, 0, Z0 - 2, X0, 2.4, Z1 + 2, 'wall', 'fence'));
   boxes.push(B(X0 - 1, 0, Z1, X1 + 1, 2.4, Z1 + 2, 'wall', 'fence'));
 
-  // ---- doors (2-3) + dividers
-  const nd = rnd() < 0.55 ? 2 : 3;
+  // ---- doors (2 on compact L1, 2-3 on later levels) + dividers
+  const nd = isL1 ? 2 : (rnd() < 0.55 ? 2 : 3);
   const doors = [];
   for (let i = 0; i < nd; i++) doors.push({ x: Math.round((A + (i + 1) * (Bx - A) / (nd + 1)) * 2) / 2, z: Z0 + 1.5 });
-  for (let i = 0; i < nd - 1; i++) { const mx = (doors[i].x + doors[i + 1].x) / 2; boxes.push(B(mx - 1, 0, Z0, mx + 1, 3.2, Z0 + 8, 'wall', 'brick')); }
+  const divLen = isL1 ? 5 : 8;
+  for (let i = 0; i < nd - 1; i++) { const mx = (doors[i].x + doors[i + 1].x) / 2; boxes.push(B(mx - 1, 0, Z0, mx + 1, 3.2, Z0 + divLen, 'wall', 'brick')); }
 
   // ---- goal: fridge + pie warmer in the south yard
   const last = lane[lane.length - 1];
@@ -361,7 +370,7 @@ export function generateLevel(n, seed) {
   const routes = [];
   doors.forEach((d, di) => {
     for (const c of combos) {
-      const p = [{ x: d.x, z: Z0 + 9 }]; // clear of the door dividers before turning
+      const p = [{ x: d.x, z: Z0 + (isL1 ? 6.5 : 9) }]; // clear of the door dividers before turning
       lane.forEach((L, k) => {
         const seg = c[k];
         if (k > 0) {
@@ -434,7 +443,10 @@ export function generateLevel(n, seed) {
     const pos = findClearNear(Math.max(A + 2, Math.min(Bx - 2, refX + side)), (L.z0 + L.z1) / 2, 1.2) || { x: Math.max(A + 2, Math.min(Bx - 2, refX + side)), z: (L.z0 + L.z1) / 2 };
     envHazards.push({ id: i + 1, kind, x: pos.x, y: 0, z: pos.z, r: 1.55, cd: 0, maxCd: hCds[kind] });
   }
-  const spawnPt = findClearNear(gx + (gx < (A + Bx) / 2 ? 4 : -4), fz - 3.5, 0.9) || { x: gx, z: goal.z - 2.5 };
+  const wantSpawnZ = isL1 ? fz - 4.5 : fz - 3.5;
+  const spawnPt = findClearNear(gx + (gx < (A + Bx) / 2 ? 4 : -4), wantSpawnZ, 0.9, [], { noRoof: true })
+    || findClearNear(gx, wantSpawnZ, 0.9, [], { noRoof: true })
+    || { x: gx, z: goal.z - 2.5 };
   const avoidSpawn = [{ x: spawnPt.x, z: spawnPt.z, r: 5.5 }, { x: gx, z: fz, r: 4.0 }];
   const midYard = (A + Bx) / 2;
   const northPt = findClearNear(doors[0].x < midYard ? A + 3 : Bx - 3, Z0 + 9, 1.1, avoidSpawn) || { x: doors[0].x, z: Z0 + 9 };

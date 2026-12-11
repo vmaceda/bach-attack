@@ -1,9 +1,19 @@
 {
-  "iteration": 0,
-  "step": "baseline",
-  "scores": {},
-  "gates": {},
-  "openDefects": [],
-  "bestTag": "baseline",
-  "notes": "Part A3 locked on 2026-12-11; starting Iteration 1 baseline & tools."
+  "iteration": 1,
+  "step": "complete",
+  "scores": {
+    "iter-1": { "C1": 6, "C2": 3, "C3": 5, "C4": 3, "C5": 5, "C6": 4, "C7": 5, "total": 45.0 }
+  },
+  "gates": {
+    "G1": true,
+    "G2": true,
+    "G3": true,
+    "G4": true,
+    "G5": "partial-20s",
+    "G6": true,
+    "G7": true
+  },
+  "openDefects": ["D1", "D2", "D3", "D4", "D5", "D6", "D7", "D8"],
+  "bestTag": "iter-1",
+  "notes": "Iteration 1 complete: compact random L1, G4 90%, navNext wall-stuck fix, 48px icons (100% blind test), 3-step onboarding, pest-door beacon, trap unlocks, synced README."
 }

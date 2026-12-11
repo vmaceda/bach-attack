@@ -4,7 +4,7 @@ A third-person shooter trap-defence game set in a suburban Kiwi bach. Seagulls, 
 are after the beers in the bach fridge. You have wet decking, flying jandals, a sausage sizzle, Yeast Spread and a No. 8 wire
 farm gate to stop them.
 
-**`index.html` is the whole game:** one ~965 KB file (~277 KB gzipped), plus the optional `music/` (~8 MB) and `sfx/` (commentator, ~50 KB) folders of MP3s. The game file itself has no CDN, no asset files and no `data:` blobs.
+**`index.html` is the whole game:** one ~980 KB file (~282 KB gzipped), plus the optional `music/` (~8 MB) and `sfx/` (commentator, ~50 KB) folders of MP3s. The game file itself has no CDN, no asset files and no `data:` blobs.
 It follows the same model as WHITEOUT: three.js r180 is bundled by esbuild into a single HTML file, every texture is
 drawn on a canvas at load time, and every sound is synthesised with Web Audio.
 
@@ -12,42 +12,32 @@ drawn on a canvas at load time, and every sound is synthesised with Web Audio.
 
 | Action | Input |
 |---|---|
-| Mouse look | Click the game to capture the mouse (Pointer Lock). Pitch is clamped to −35° … +65° |
+| Mouse look | Click the game to capture the mouse (Pointer Lock). Pitch is clamped to −35° … +65°. Invert-Y defaults to **Off** (toggleable in Pause) |
 | Fallback look | If Pointer Lock is blocked (for example in a sandboxed iframe), the game switches to **right-drag to orbit** (middle-drag and Alt+left-drag also work), and you aim at the 3D point under the cursor |
 | Move / jump / dash | WASD (camera-relative) · Space · Shift (short cooldown, brief invulnerability) |
 | Fire | LMB. **El in Pea Fizz Cannon**: headshots ("cracker shots") do 2.2× damage and knock the target back. Press **Q** or scroll the mouse wheel to swap to the **Mince Pie Launcher** (lobbed, splash damage) |
 | Leaf-blower | RMB or E. A short-range cone that shoves pests onto traps or off the deck into the compost gully |
-| Build | B toggles build mode. 1–9, 0, and − select a trap (and enter build mode); the mouse wheel cycles traps. LMB places, R rotates directional traps, E/U upgrades, X or RMB sells for an 80 % refund (between waves, 60 % mid-wave) |
+| Build | B toggles build mode. 1–9, 0, and − select a trap (unlocking from 4 starters on Level 1 to all 11 by Level 5 in Campaign; all 11 unlocked immediately in Endless & Daily). LMB places, R rotates directional traps, E/U upgrades, X or RMB sells for an 80 % refund (between waves, 60 % mid-wave) |
 | Waves | G starts the next wave early, with bonus shrapnel for the time left on the build timer |
-| Super | F calls in the Rain of Chips when the hot chips gauge is full |
-| Meta | P or Esc pauses · Tab frees the cursor without pausing · M mutes everything · N toggles the music · V toggles the commentator · Backspace restarts instantly · Enter restarts from the end screen |
+| Super | F calls in **Ghost Chips** when the gauge is full |
+| Meta | P or Esc pauses (with sensitivity & invert toggles) · Tab frees the cursor without pausing · M mutes everything · N toggles the music · V toggles the commentator · Backspace asks before restarting · Enter restarts from the end screen |
 
-## Endless random levels
+## Campaign progression & random levels
 
-Each level is **10 waves**. Clear them and your traps are packed into the ute (100 % refund), the fridge gets a restock
-from the dairy (+6 beers), and you're dropped into a **brand-new, randomly generated bach** — "Uncle Dave's Crib,
-Raglan", "The Johnsons' Glamping Disaster, Piha"… Difficulty keeps climbing (generated waves after the handcrafted
-ones). It's endless; the game-over screen shows the level you reached and your best ever.
+Campaign levels are **5–6 waves** (`5` waves on Level 1, `6` waves on Levels 2–7, `2`-wave boss finale on Level 8). Clear a level and your traps are packed into the ute (100 % refund), the fridge gets a restock
+from the dairy (+6 beers), you pick 1 of 3 run **Boons**, and you're dropped into a **brand-new, randomly generated bach** — "Uncle Dave's Crib,
+Raglan", "The Johnsons' Glamping Disaster, Piha"… Endless mode keeps scaling forever with dairy restocks every 5 waves.
 
-The generator (`source/src/sim/levelgen.js`) builds each map north → south from lane features with random widths,
-sides and order — **Gully** (raised deck between a house wall and a compost drop), **Carport** (walled lane with a low
-roof), **Courtyard** (hedge blocks and junk to funnel around) and **Bridge** (a plank deck with drops on both sides) —
-plus 1–3 spawn doors, a porch catwalk on a random side, and the fridge in the back yard. Every map has at least one
-Gully and one Carport, so every trap has somewhere to live. `tools/levels.mjs` validates generated maps (spawn on the
-porch, floor/wall/ceiling traps placeable, every pest can reach the fridge). Level 1 is always the handcrafted
-"Suburban Bach Chokepoint" below. Each new game uses a new seed (`?seed=N` to replay a run).
+The generator (`source/src/sim/levelgen.js`) builds a **compact starter bach (~32 × 50 m)** on Level 1 so action starts within seconds, and scales into multi-feature baches north → south from **Gully**, **Carport**, **Overpass**, **Courtyard**, **Bridge**, **Split**, and **Crossroad** segments. `tools/levels.mjs` validates 40/40 generated maps (`?classic=1` loads the original "Suburban Bach Chokepoint", `?seed=N` replays a run).
 
-## Super power: RAIN OF CHIPS
+## Super power: GHOST CHIPS
 
-Every pest you sort charges the **hot chips gauge** (the red chip carton, bottom right): seagull 1, possum 2, mower 5,
-40 points to fill. When it's full the carton glows and jiggles, the announcer says it's ready, and **F** (or clicking the
-carton) calls it in:
+Every pest you sort charges the **Ghost Chips gauge** (bottom right): seagull 1, possum 2, mower 5,
+40 points to fill. When it's full the carton glows and jiggles, and **F** (or clicking the box) calls it in:
 
-1. Time slows, Bazza throws his arms up and yells "It's raining chips!", the sky turns gold, and every pest on the
-   field stops and stares at the sky ("...chips?").
-2. Hot chips pour from the sky for 4.5 s: each pest gets a chip aimed at where it will be, plus a downpour over the whole
-   yard. **Any pest a chip touches is eliminated** ("CHIPPED!" / "WORTH IT!"), including pests that spawn mid-downpour.
-3. A tally callout ("CHIP-NADO! 23 pests sorted!") and the announcer read out the damage.
+1. The sky turns spectral blue, Bazza yells *"YOU KNOW I CAN'T GRAB YOUR GHOST CHIPS!!"*, and panicked pests react.
+2. Transparent blue Ghost Chips pour from the sky for 4.5 s: non-boss pests struck by a chip die and evaporate as rising blue souls asking *"You know I can't grab your ghost chips!"*.
+3. **Flying pests** (Magpies, Keas, Shaggy Shamans) have a 50% chance to swoop and dodge incoming Ghost Chips. **Multi-hit bosses** take `20` damage per chip without soul evaporation.
 
 Chip kills don't recharge the gauge, and the charge carries over between waves and levels.
 
@@ -61,9 +51,9 @@ Recorded call-outs in `sfx/` (next to `index.html`), each played at the moment i
 | `multi-kill.mp3` | 3–5 pests in one burst |
 | `unstoppable.mp3` | 6+ pests in one burst, or a Rain of Chips that sorts 10+ |
 | `dominating.mp3` | 25 pests in a row without losing a beer, or 3 waves in a row cleared with no beers lost |
-| `you-have-won-the-match.mp3` | clearing a level (all 10 waves) |
+| `you-have-won-the-match.mp3` | clearing a level (5–6 waves in Campaign) |
 
-Kills from traps, weapons, the compost gully and the Rain of Chips all count. One clip plays at a time; a bigger moment
+Kills from traps, weapons, the compost gully and Ghost Chips all count. One clip plays at a time; a bigger moment
 cuts off a smaller one, never the other way round. Each call-out also slams its text across the top of the screen.
 **V** toggles the commentator; **M** mutes everything. Bazza and the pests still chatter in speech bubbles with the
 gibberish blurt voice.
@@ -123,16 +113,19 @@ gibberish blurt voice.
 
 ## Traps and pests
 
-| Trap | Mount | Effect |
-|---|---|---|
-| 1 Wet Decking (150) | floor | Low traction plus a sideways skid. R picks the skid direction (4 options) |
-| 2 Flying Jandal (275) | wall | Launches a giant spinning jandal that flies across the lane, aims at the pest that tripped it, and yeets everything it hits. R angles it (3 options) |
-| 3 Sausage Sizzle (225) | floor | 0.7 s of steam as a warning, then a 55-damage burst plus burning |
-| 4 Yeast Spread Floor (100) | floor | Slows pests to 28 % speed, with a short linger after they leave |
-| 5 No. 8 Wire Gate (375) | ceiling | Drops after a short delay: 95 crush damage and a 1.6 s stun |
-| 6 Chilly Bin Launcher (300) | floor | A sprung chilly-bin lid fires pests high into the air. R picks where they land (aim it at the gully) |
-| 7 Electric Fence (250) | wall | Hot-wired No. 8 wire: zaps everything in front of it (18 damage, short stun), with visible arcs |
-| 8 Gumboot Stomper (325) | ceiling | A giant gumboot on a piston. Fast, repeated stomps (42 damage, short stun) |
+| Trap | Mount | Unlock | Effect |
+|---|---|---|---|
+| 1 Wet Decking (150) | floor | L1 | Low traction plus a sideways skid. R picks the skid direction (4 options) |
+| 2 Flying Jandal (275) | wall | L1 | Launches a giant spinning jandal across the lane. R angles it (3 options) |
+| 3 Sausage Sizzle (225) | floor | L1 | 0.7 s of steam as a warning, then a 55-damage burst plus burning |
+| 4 Yeast Spread Floor (100) | floor | L1 | Slows pests to 28 % speed, with a short linger after they leave |
+| 5 No. 8 Wire Gate (375) | ceiling | L3 | Drops after a short delay: 95 crush damage and a 1.6 s stun |
+| 6 Chilly Bin Launcher (300) | floor | L2 | Fires pests high into the air. R picks landing direction |
+| 7 Electric Fence (250) | wall | L4 | Hot-wired No. 8 wire: zaps everything in front of it (18 damage, short stun) |
+| 8 Gumboot Stomper (325) | ceiling | L3 | Giant gumboot piston: fast, repeated stomps (42 damage, short stun) |
+| 9 Pallet Barricade (125) | floor | L2 | Blocks lanes and funnels pests into killboxes |
+| 0 Whirligig Clothesline AA (260) | any | L5 | Auto-spinning clothesline turret shooting flyers from floors or roofs |
+| − Laser Kiwi Scarecrow (340) | any | L5 | Long-range AA laser targeting Shaggy Shamans & flyers first |
 
 ## Pests & How to Beat Them
 
@@ -149,6 +142,7 @@ gibberish blurt voice.
 | **Cheeky Alpine Kea** | Mountain parrot in a tool belt. Dismantles traps (`5 s` disable), pickpockets uncollected shrapnel (`KEEE-AAA! YOINK!`), slaps Bazza's screen with a windscreen wiper blade, and throws **guided butter knife missiles** that home in on Bazza. | Snipe it out of the sky with **Laser Kiwi Scarecrow / Whirligig Clothesline AA**, dash behind cover to break knife homing, or blast it away from your traps. |
 | **Wētā Broodmother & Baby Nymphs** | Mahogany-armoured matriarch in a floral sunhat. Kicks Bazza backwards if circled, spills `2` baby **Wētālings** on heavy hits (`>= 30` dmg), and bursts into `6` hyper-fast ankle-biting nymphs on death (latching onto Bazza's gumboots for `0.65×` speed until you **Jump** or **Dash**). | Drop a **Steaming Gravy Puddle** under her before the killing blow to trap the whole swarm, or finish her with **Sausage Sizzle**, **BBQ**, or a **Compost Pit yeet** (`FRIED THE EGGS!`) to prevent the hatch! |
 | **The Council Inspector (Boss)** | `1150 HP` titan with a frontal riot shield (blocks front Fizz shots), shockwave slam, red-tape tickets, and trap-demolish charges. | Flank behind him for **`2×` backstab damage**, or hammer him with **No. 8 Wire Gate**, **Gumboot Stomper**, **Mince Pies**, and **Shaken Cans**. |
+| **Backcountry Red Ute & Sheepdog Pip (Boss)** | `820 HP` fast red ute driven by **The Good Keen Bushie**. Deploys **Sheepdog Pip** (`110 HP`) to herd/bite Bazza unless distracted by nearby Dairy Ram Raiders. Leaves a smoking wreck saying *"Bugger."* | Bog the ute in **Yeast Spread** or **Wet Decking**, or stun it with **Pallet Barricades** for `1.6×` damage. |
 
 **Combos & Synergies:** every trap, weapon or environment hit on a pest is tagged. If a pest takes a different tag within `3 s` and its chain contains at least one trap, it triggers a combo link (paying out shrapnel + charging **CHUR FEVER** overdrive). Key synergies:
 - **Electro-Skid:** Wet Decking + Electric Fence (`1.45×` dmg + stun)
@@ -196,7 +190,7 @@ src/
   commentator.js    recorded commentator call-outs (sfx/*.mp3) picked from kill bursts, streaks and level wins
   hud.js            DOM HUD: wave panel and preview, shrapnel, fridge bar, hotbar, callouts, floaters, control hint
   main.js           controller: input → cmd → sim.step (60 Hz) → events → view/hud/audio; state machine
-tools/  soak.mjs · balance.mjs · newtraps.mjs · levels.mjs · progress.mjs (headless sims) · charshot.mjs · jandalshot.mjs · smoke.mjs · camtest.mjs · ghosttest.mjs · poses.mjs (Playwright)
+tools/  soak.mjs · balance.mjs · levels.mjs · stucktest.mjs · playtest.mjs · metrics.mjs (headless sims) · capture.mjs · smoke.mjs · check.mjs · evidence.mjs (Playwright / real-GPU checks)
 ```
 
 The controller only talks to the sim through a per-step `cmd` object: move vector, aim yaw, camera ray, and
@@ -207,10 +201,12 @@ separation is what lets `tools/balance.mjs` play all eight waves headless in und
 
 ```bash
 cd source && npm i
-npm run build          # → source/dist/index.html, copied to ../index.html
+npm run build          # → source/dist/index.html
+npm run check          # all automated gates (build, smoke, soak, stucktest, levels, playtest)
+npm run evidence       # real-GPU captures + metrics pack → docs/iteration/evidence/
 npm run soak           # headless sim: trap build + all waves, NaN / stuck checks
-npm run balance        # headless: build order + aimbot player, prints per-wave results
-CHROME_PATH=/path/to/chrome npm run smoke   # browser boot + scripted play + screenshots, fails on console errors
+npm run balance        # headless: dynamic build order + aimbot player, prints per-wave results
+CHROME_PATH="C:\Program Files\Google\Chrome\Application\chrome.exe" npm run smoke
 ```
 
 Test hooks: `?autostart=1` skips the title screen, `?drag=1` forces drag-orbit mode, `?seed=N` sets the seed,

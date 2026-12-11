@@ -96,29 +96,29 @@ export const FIZZ = { max: 100, regen: 10, comboGain: 5 };
 // ---------------------------------------------------------------- traps (hotkeys 1-9)
 // mount: floor | wall | ceil. dirs: how many R-rotations the trap supports.
 export const TRAPS = [
-  { id: 'wet', key: '1', name: 'Wet Decking', mount: 'floor', cost: 150, dirs: 4, color: '#5ad1ff',
+  { id: 'wet', key: '1', name: 'Wet Decking', mount: 'floor', cost: 150, dirs: 4, color: '#5ad1ff', unlockLevel: 1,
     blurb: 'Freshly hosed. Pests skid sideways — R sets the skid.' },
-  { id: 'jandal', key: '2', name: 'Flying Jandal', mount: 'wall', cost: 275, dirs: 3, color: '#3b7bff',
+  { id: 'jandal', key: '2', name: 'Flying Jandal', mount: 'wall', cost: 275, dirs: 3, color: '#3b7bff', unlockLevel: 1,
     blurb: 'Spring-loaded launcher fires a giant spinning jandal across the lane. Wall mount.', cd: 1.8, push: 15, lift: 5.5,
     dmg: 16, reach: 3.6, speed: 19, range: 1.0 },
-  { id: 'sizzle', key: '3', name: 'Sausage Sizzle', mount: 'floor', cost: 225, dirs: 1, color: '#ff7a2f',
+  { id: 'sizzle', key: '3', name: 'Sausage Sizzle', mount: 'floor', cost: 225, dirs: 1, color: '#ff7a2f', unlockLevel: 1,
     blurb: 'Steam warning, then a scorching burst. Bread not included.', cd: 3.4, warn: 0.7, dmg: 55, burn: 10, burnT: 3 },
-  { id: 'marmite', key: '4', name: 'Yeast Spread Floor', mount: 'floor', cost: 100, dirs: 1, color: '#5a3416',
+  { id: 'marmite', key: '4', name: 'Yeast Spread Floor', mount: 'floor', cost: 100, dirs: 1, color: '#5a3416', unlockLevel: 1,
     blurb: 'You either love it or you\'re stuck in it. Heavy slow.', slow: 0.28, linger: 0.8 },
-  { id: 'gate', key: '5', name: 'No. 8 Wire Gate', mount: 'ceil', cost: 375, dirs: 1, color: '#c9d2d8',
+  { id: 'gate', key: '5', name: 'No. 8 Wire Gate', mount: 'ceil', cost: 375, dirs: 1, color: '#c9d2d8', unlockLevel: 3,
     blurb: 'Farm gate on a No. 8 wire hinge. Ceiling mount. Crush + stun.', cd: 5.5, delay: 0.22, dmg: 95, stun: 1.6 },
-  { id: 'catapult', key: '6', name: 'Chilly Bin Launcher', mount: 'floor', cost: 300, dirs: 4, color: '#2a7fd4',
+  { id: 'catapult', key: '6', name: 'Chilly Bin Launcher', mount: 'floor', cost: 300, dirs: 4, color: '#2a7fd4', unlockLevel: 2,
     blurb: 'Spring-loaded chilly bin lid. Pests go up. R picks where they come down.', cd: 3.0, delay: 0.12, push: 9, lift: 13, dmg: 10 },
-  { id: 'zapper', key: '7', name: 'Electric Fence', mount: 'wall', cost: 250, dirs: 1, color: '#ffe14a',
+  { id: 'zapper', key: '7', name: 'Electric Fence', mount: 'wall', cost: 250, dirs: 1, color: '#ffe14a', unlockLevel: 4,
     blurb: 'Hot-wired No. 8 wire. Zaps everything in front of it. Wall mount.', cd: 1.3, dmg: 18, stun: 0.5, reach: 4.2 },
-  { id: 'stomper', key: '8', name: 'Gumboot Stomper', mount: 'ceil', cost: 325, dirs: 1, color: '#2b2b2b',
+  { id: 'stomper', key: '8', name: 'Gumboot Stomper', mount: 'ceil', cost: 325, dirs: 1, color: '#2b2b2b', unlockLevel: 3,
     blurb: 'A giant gumboot on a piston. Fast, angry stomping. Ceiling mount.', cd: 1.4, delay: 0.1, dmg: 42, stun: 0.6 },
-  { id: 'barricade', key: '9', name: 'Pallet Barricade', mount: 'floor', cost: 125, dirs: 1, hp: 180, color: '#c49456',
+  { id: 'barricade', key: '9', name: 'Pallet Barricade', mount: 'floor', cost: 125, dirs: 1, hp: 180, color: '#c49456', unlockLevel: 2,
     blurb: 'Blocks lanes and funnels pests into killboxes. Raiders & trapped pests can smash it.' },
-  { id: 'hoist', key: '0', name: 'Whirligig Clothesline AA', mount: 'any', cost: 260, dirs: 1, color: '#8ac926',
+  { id: 'hoist', key: '0', name: 'Whirligig Clothesline AA', mount: 'any', cost: 260, dirs: 1, color: '#8ac926', unlockLevel: 5,
     blurb: 'Auto-spinning clothesline AA turret. Rapid-fires pegs & socks at flyers! Floor or roof.',
     cd: 0.42, dmg: 9, range: 16, aa: true },
-  { id: 'laserkiwi', key: '-', name: 'Laser Kiwi Scarecrow', mount: 'any', cost: 340, dirs: 1, color: '#24ff7a',
+  { id: 'laserkiwi', key: '-', name: 'Laser Kiwi Scarecrow', mount: 'any', cost: 340, dirs: 1, color: '#24ff7a', unlockLevel: 5,
     blurb: 'Iconic Laser Kiwi AA tower. Zaps flyers from afar — targets Shaggy Shamans first! Floor or roof.',
     cd: 1.15, dmg: 22, range: 24, aa: true },
 ];
@@ -171,17 +171,23 @@ export const AFFIXES = {
 // ---------------------------------------------------------------- waves
 // groups: [type, count, every(s), door L|R|A(lternate), startDelay(s)]
 export const WAVES = [
-  { name: 'Smoko Snatchers', groups: [['gull', 14, 0.9, 'A', 0], ['pukeko', 3, 2.2, 'A', 4]] },
-  { name: 'Hot Chip Heist', groups: [['gull', 16, 0.7, 'A', 0], ['pukeko', 5, 2.0, 'A', 2], ['possum', 3, 4.5, 'A', 3], ['raider', 2, 5.0, 'A', 7]] },
-  { name: 'Swooping Season', groups: [['gull', 16, 0.75, 'A', 0], ['magpie', 6, 1.8, 'A', 2], ['hedgehog', 4, 3.5, 'A', 3], ['raider', 3, 5.0, 'A', 4], ['mower', 2, 6.0, 'A', 6]] },
-  { name: '3 AM Pie Run', groups: [['gull', 22, 0.5, 'A', 0], ['pukeko', 6, 1.8, 'A', 2], ['kea', 4, 3.2, 'A', 2], ['magpie', 6, 1.6, 'A', 3], ['shaman', 2, 6.5, 'A', 4], ['raider', 4, 4.2, 'A', 3], ['mower', 3, 5.5, 'A', 5]] },
-  { name: 'Possum Pile-On', groups: [['gull', 18, 0.6, 'A', 0], ['possum', 8, 1.9, 'A', 2], ['hedgehog', 5, 3.0, 'A', 3], ['weta', 2, 7.0, 'A', 5], ['magpie', 6, 1.8, 'A', 3], ['shaman', 3, 5.0, 'A', 4], ['raider', 4, 4.2, 'A', 4], ['mower', 3, 5.0, 'A', 6], ['ute', 1, 1, 'A', 8]] },
+  { name: 'Smoko Snatchers', groups: [['gull', 9, 0.95, 'A', 0], ['pukeko', 2, 2.5, 'A', 4]] },
+  { name: 'Hot Chip Heist', groups: [['gull', 10, 0.85, 'A', 0], ['pukeko', 3, 2.3, 'A', 2], ['possum', 2, 4.0, 'A', 4]] },
+  { name: 'Backyard Blitz', groups: [['gull', 11, 0.8, 'A', 0], ['pukeko', 3, 2.1, 'A', 2], ['possum', 3, 3.6, 'A', 3]] },
+  { name: '3 AM Pie Run', groups: [['gull', 10, 0.8, 'A', 0], ['pukeko', 3, 2.1, 'A', 2], ['possum', 3, 3.5, 'A', 3]] },
+  { name: 'Mower Madness', groups: [['gull', 10, 0.75, 'A', 0], ['pukeko', 4, 2.0, 'A', 2], ['possum', 3, 3.2, 'A', 3], ['mower', 1, 1, 'A', 6]] },
   { name: 'Sunday Arvo Lawn Rage', groups: [['gull', 28, 0.35, 'A', 0], ['pukeko', 8, 1.5, 'A', 2], ['kea', 5, 2.8, 'A', 2], ['magpie', 8, 1.4, 'A', 2], ['shaman', 3, 4.8, 'A', 3], ['raider', 6, 3.6, 'A', 3], ['mower', 4, 3.5, 'A', 4], ['possum', 5, 2.4, 'A', 8]] },
   { name: 'Long Weekend Traffic', groups: [['gull', 24, 0.45, 'A', 0], ['possum', 8, 1.8, 'A', 2], ['hedgehog', 6, 2.6, 'A', 2], ['weta', 3, 5.5, 'A', 3], ['magpie', 10, 1.2, 'A', 2], ['shaman', 3, 4.5, 'A', 3], ['raider', 6, 3.5, 'A', 4], ['mower', 5, 3.8, 'A', 5]] },
   { name: 'THE BIG MOW', groups: [['gull', 32, 0.35, 'A', 0], ['pukeko', 9, 1.4, 'A', 2], ['kea', 6, 2.5, 'A', 2], ['hedgehog', 6, 2.8, 'A', 3], ['weta', 4, 5.5, 'A', 4], ['magpie', 10, 1.3, 'A', 2], ['possum', 9, 1.8, 'A', 3], ['shaman', 4, 4.2, 'A', 4], ['raider', 7, 3.2, 'A', 4], ['mower', 8, 3.0, 'A', 5], ['gull', 18, 0.25, 'A', 16]] },
 ];
-export const ECONOMY = { start: 1100, firstBuild: 45, levelBuild: 45, build: 25, earlyPerSec: 5, waveBonus: 120, waveBonusPer: 30, fridge: 25, restock: 6, parWaveSec: 42 };
-export const WAVES_PER_LEVEL = 10;
+export const ECONOMY = { start: 1100, firstBuild: 16, levelBuild: 30, build: 22, earlyPerSec: 5, waveBonus: 120, waveBonusPer: 30, fridge: 25, restock: 6, parWaveSec: 42 };
+export const WAVES_PER_LEVEL = 6;
+export function wavesInLevel(level, mode = 'campaign') {
+  if (mode === 'endless') return 999;
+  if (level === 1) return 5;
+  if (level === 8) return 2;
+  return 6;
+}
 // difficulty step for a wave: ramps through each 10-wave level, and each new level starts 7 steps harder
 export const waveDifficulty = (level, wave) => (level - 1) * 7 + wave;
 // GHOST CHIPS super: kill points needed to charge it (chip kills don't count), and how long it pours

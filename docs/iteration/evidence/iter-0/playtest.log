@@ -1,0 +1,83 @@
+{
+  "seeds": 20,
+  "l1ClearRate": 0,
+  "l3ClearRate": 0,
+  "l5ClearRate": 0,
+  "firstTimerSurvivedW1": true,
+  "firstTimerTraps": 1,
+  "idleOutcome": "lost L1 W2",
+  "idleLostByW3": true,
+  "lostOk": true,
+  "restartOk": true,
+  "anyNaN": false,
+  "anySoftLock": false,
+  "meanFirstContactT": 5,
+  "sampleRuns": [
+    {
+      "seed": 4207,
+      "levelsCleared": 0,
+      "outcome": "lost",
+      "wave": 2,
+      "kills": 5,
+      "yeets": 0,
+      "combos": 22,
+      "trapsPlaced": 6,
+      "firstContactT": 4.8
+    },
+    {
+      "seed": 4344,
+      "levelsCleared": 0,
+      "outcome": "lost",
+      "wave": 2,
+      "kills": 8,
+      "yeets": 0,
+      "combos": 9,
+      "trapsPlaced": 5,
+      "firstContactT": 5.1
+    },
+    {
+      "seed": 4481,
+      "levelsCleared": 0,
+      "outcome": "lost",
+      "wave": 2,
+      "kills": 5,
+      "yeets": 1,
+      "combos": 20,
+      "trapsPlaced": 6,
+      "firstContactT": 5
+    },
+    {
+      "seed": 4618,
+      "levelsCleared": 0,
+      "outcome": "lost",
+      "wave": 2,
+      "kills": 5,
+      "yeets": 1,
+      "combos": 8,
+      "trapsPlaced": 5,
+      "firstContactT": 4.8
+    },
+    {
+      "seed": 4755,
+      "levelsCleared": 0,
+      "outcome": "lost",
+      "wave": 2,
+      "kills": 4,
+      "yeets": 0,
+      "combos": 5,
+      "trapsPlaced": 5,
+      "firstContactT": 4.9
+    },
+    {
+      "seed": 4892,
+      "levelsCleared": 0,
+      "outcome": "lost",
+      "wave": 2,
+      "kills": 11,
+      "yeets": 0,
+      "combos": 14,
+      "trapsPlaced": 5,
+      "firstContactT": 4.9
+    }
+  ]
+}

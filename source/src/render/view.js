@@ -127,6 +127,17 @@ export function createView({ scene, camera, fx, audio, hud, onFridgeSteal }) {
   scene.add(bushie);
   let wreckT = 0, wreckCamT = 0;
 
+  // ---- 3D pest-door direction beacon (guides new players toward the incoming doors on Level 1 build)
+  const doorBeacon = new Group();
+  const beaconMat = new MeshStandardMaterial({ color: '#ffd21f', emissive: '#ff8a1a', emissiveIntensity: 1.4, roughness: 0.25, transparent: true, opacity: 0.9 });
+  const beaconShaft = new Mesh(new CylinderGeometry(0.14, 0.14, 1.4, 8), beaconMat);
+  beaconShaft.rotation.x = Math.PI / 2;
+  const beaconHead = new Mesh(new ConeGeometry(0.42, 0.85, 8), beaconMat);
+  beaconHead.rotation.x = Math.PI / 2; beaconHead.position.z = 0.95;
+  doorBeacon.add(beaconShaft, beaconHead);
+  doorBeacon.visible = false;
+  scene.add(doorBeacon);
+
   const enemies = new Map(); // id → {root, bar, type, lastHp, pop, dist}
   const fallingPests = []; // pests mid-plunge into a pit for cartoon tumble + theme death gag
   const shredChunks = [];  // active 3D shredded body chunks in mulcher pits
@@ -1787,6 +1798,21 @@ export function createView({ scene, camera, fx, audio, hud, onFridgeSteal }) {
       if (isGravy && Math.random() < dt * 12) fx.emit(hz.x + (Math.random() - 0.5) * hz.r * 1.4, hz.y + 0.15, hz.z + (Math.random() - 0.5) * hz.r * 1.4, 1, { color: ['#ffffff', '#e8e8e8'], speed: 0.4, up: 1.8, life: 0.7, size: 0.35, gravity: -1.2, grow: 0.5, alpha: 0.45 });
     }
     for (let i = H.length; i < hazardPool.length; i++) hazardPool[i].visible = false;
+    // Level 1 build-phase door direction beacon
+    if (S.level === 1 && S.phase === 'build' && S.layout.doors?.length) {
+      let bestDoor = S.layout.doors[0], bd = 1e9;
+      for (const dr of S.layout.doors) {
+        const d = Math.hypot(dr.x - S.player.x, dr.z - S.player.z);
+        if (d < bd) { bd = d; bestDoor = dr; }
+      }
+      const dx = bestDoor.x - S.player.x, dz = bestDoor.z - S.player.z, l = Math.hypot(dx, dz) || 1;
+      const pulse = Math.sin(t * 4.5);
+      doorBeacon.visible = true;
+      doorBeacon.position.set(S.player.x + (dx / l) * (4.5 + pulse * 0.4), S.player.y + 3.0 + Math.sin(t * 3.2) * 0.22, S.player.z + (dz / l) * (4.5 + pulse * 0.4));
+      doorBeacon.rotation.y = Math.atan2(dx, dz);
+    } else {
+      doorBeacon.visible = false;
+    }
     // grounded instanced contact shadows under Bazza + all living enemies
     let bn = 0;
     const P = S.player;
