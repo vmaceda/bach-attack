@@ -12,12 +12,12 @@
 //   chilly-bin-down          chilly bin emptied (match lost)
 export const CLIPS = {
   'first-blood': { pri: 0, text: 'FIRST BLOOD!', shout: 'First blood!' },
-  'double-kill': { pri: 1, text: 'DOUBLE SORT!', shout: 'Double Sort!' },
-  'multi-kill': { pri: 2, text: 'MULTI SORT!', shout: 'Multi Sort!' },
+  'double-kill': { pri: 1, text: 'DOUBLE ICE!', shout: 'Double Ice!' },
+  'multi-kill': { pri: 2, text: 'MULTI SMOKE!', shout: 'Multi Smoke!' },
   'ghost-chips': { pri: 2, text: 'GHOST CHIPS!', shout: 'Ghost chips!' },
   'unstoppable': { pri: 3, text: 'UNSTOPPABLE, BRO!', shout: 'Unstoppable, bro!' },
   'boss-incoming': { pri: 3, text: 'BOSS INBOUND!', shout: 'Boss inbound!' },
-  'monster-kill': { pri: 4, text: 'M-M-MONSTER SORT!', shout: 'Monster sort!' },
+  'monster-kill': { pri: 4, text: 'M-M-MONSTER SMOKE!', shout: 'M-M-Monster Smoke!' },
   'dominating': { pri: 4, text: 'DOMINATING, MATE!', shout: 'Dominating, mate!' },
   'godlike': { pri: 5, text: 'GODLIKE, BRO!', shout: 'Godlike, bro!' },
   'you-have-won-the-match': { pri: 6, text: 'TAKEN THE CUP!', shout: 'Taken the cup!' },
@@ -28,7 +28,8 @@ const DOMINATE_STREAK = 25;
 const GODLIKE_STREAK = 50;
 
 export function createCommentator({ onCall } = {}) {
-  let enabled = true, muted = false, volume = 1;
+  let enabled = true, muted = false, baseVol = 1, ducked = false, unlocked = false;
+  const effVol = () => (ducked ? Math.min(baseVol, 0.35) : baseVol);
   try { enabled = localStorage.getItem('bach.commentator') !== '0'; } catch {}
   const audio = {};
   for (const k of Object.keys(CLIPS)) { const a = new Audio(`sfx/${k}.wav`); a.preload = 'auto'; audio[k] = a; }
@@ -42,7 +43,7 @@ export function createCommentator({ onCall } = {}) {
       const voices = window.speechSynthesis.getVoices?.() || [];
       const nz = voices.find((v) => /en-NZ/i.test(v.lang)) || voices.find((v) => /en-AU|en-GB/i.test(v.lang));
       if (nz) u.voice = nz;
-      u.lang = 'en-NZ'; u.pitch = 0.78; u.rate = 1.12; u.volume = Math.max(0.1, Math.min(1, volume));
+      u.lang = 'en-NZ'; u.pitch = 0.78; u.rate = 1.12; u.volume = Math.max(0.1, Math.min(1, effVol()));
       window.speechSynthesis.speak(u);
     } catch {}
   }
@@ -56,7 +57,7 @@ export function createCommentator({ onCall } = {}) {
     playing = a; playingPri = c.pri; playingUntil = t + (a.duration || 2.2);
     if (enabled && !muted) {
       try {
-        a.currentTime = 0; a.volume = volume;
+        a.muted = false; a.currentTime = 0; a.volume = effVol();
         const p = a.play();
         if (p && typeof p.catch === 'function') p.catch(() => speakKiwi(c.shout));
       } catch { speakKiwi(c.shout); }
@@ -108,7 +109,20 @@ export function createCommentator({ onCall } = {}) {
     get enabled() { return enabled; },
     toggle() { enabled = !enabled; try { localStorage.setItem('bach.commentator', enabled ? '1' : '0'); } catch {} if (!enabled && playing) playing.pause(); return enabled; },
     setMuted(m) { muted = m; if (m && playing) playing.pause(); },
-    setVolume(v) { volume = Math.max(0, Math.min(1, v)); if (playing) playing.volume = volume; },
-    duck(on) { volume = on ? Math.min(volume, 0.35) : 1; if (playing) playing.volume = volume; },
+    setVolume(v) { baseVol = Math.max(0, Math.min(1, v)); if (playing) playing.volume = effVol(); },
+    duck(on) { if (on === ducked) return; ducked = on; if (playing) playing.volume = effVol(); },
+    unlock() {
+      if (unlocked) return;
+      unlocked = true;
+      for (const a of Object.values(audio)) {
+        try {
+          a.muted = true;
+          const p = a.play();
+          if (p && typeof p.then === 'function') {
+            p.then(() => { a.pause(); a.currentTime = 0; a.muted = false; }).catch(() => { a.muted = false; });
+          } else { a.pause(); a.currentTime = 0; a.muted = false; }
+        } catch { a.muted = false; }
+      }
+    },
   };
 }

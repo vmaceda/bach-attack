@@ -121,6 +121,7 @@ function setState(s) {
 }
 function startGame() {
   audio.init();
+  commentator.unlock();
   audio.levelMusic();
   setState('playing');
   if (touch.enabled && fullscreen.landscape && fullscreen.supported && !fullscreen.active) fullscreen.enter();
@@ -136,6 +137,7 @@ function pause() {
 function resume() {
   if (state !== 'paused' || performance.now() - pausedAt < 450) return;
   audio.init();
+  commentator.unlock();
   setState('playing');
   if (touch.enabled && fullscreen.landscape && fullscreen.supported && !fullscreen.active) fullscreen.enter();
   input.requestLock();
@@ -149,6 +151,7 @@ function startMode(mode) {
   Object.assign(ctl, { yaw: sim.state.layout.playerSpawn.yaw, pitch: 12, build: false, trap: 0, rot: 0 });
   overTimer = 0; lastRunRes = null;
   audio.init();
+  commentator.unlock();
   audio.levelMusic();
   setState('playing');
   if (touch.enabled && fullscreen.landscape && fullscreen.supported && !fullscreen.active) fullscreen.enter();
@@ -173,6 +176,7 @@ function restart() {
   Object.assign(ctl, { yaw: sim.state.layout.playerSpawn.yaw, pitch: 12, build: false, trap: 0, rot: 0 });
   overTimer = 0; lastRunRes = null;
   audio.init();
+  commentator.unlock();
   audio.levelMusic();
   setState('playing');
   if (touch.enabled && fullscreen.landscape && fullscreen.supported && !fullscreen.active) fullscreen.enter();
