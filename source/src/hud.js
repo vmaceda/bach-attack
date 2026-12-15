@@ -1,6 +1,6 @@
 // Minimal DOM HUD. Reads sim state (never writes it); main.js forwards UI actions through callbacks.
-import { TRAPS, ENEMIES, WEAPONS, PLAYER, WAVES_PER_LEVEL, wavesInLevel, CHIPS, FEVER, WORKBENCH_PERKS, BOONS, OUTFITS, ACHIEVEMENTS } from './contracts.js';
-import { dateKey, outfitUnlocked, wavesSurvived } from './meta.js';
+import { TRAPS, ENEMIES, WEAPONS, PLAYER, WAVES_PER_LEVEL, wavesInLevel, CHIPS, FEVER, WORKBENCH_PERKS, BOONS, OUTFITS, ACHIEVEMENTS, TRAP_TAG, WEAPON_TAG } from './contracts.js';
+import { dateKey, outfitUnlocked, wavesSurvived, nextGoal } from './meta.js';
 
 const ICON = { gull: '🐦', magpie: '🐦‍⬛', shaman: '🪶', possum: '🐾', raider: '🐏', mower: '🚜', pukeko: '🦆', hedgehog: '🦔', kea: '🦜', weta: '🪲', wetaling: '🐛', boss: '👷', ute: '🛻', collie: '🐕' };
 const MOUNT_LBL = { floor: 'FLOOR', wall: 'WALL', ceil: 'CEIL', any: 'ANY' };
@@ -258,7 +258,9 @@ export function createHUD(root) {
     const iq = Math.round(Math.min(0.96, Math.max(0, (S.level - 1) * 0.18 + S.wave * 0.025 - 0.02)) * 100);
     set('levelName', `${S.layout.name} · PEST IQ ${iq}${iq >= 50 ? ' 🧠' : ''}`);
     if (S.phase === 'build') {
-      set('waveStatus', v.mode === 'touch' ? `Build time: <b>${Math.ceil(S.buildT)}s</b> — tap <b>SEND WAVE</b> to start` : `Build time: <b>${Math.ceil(S.buildT)}s</b> — press <kbd>G</kbd> to send 'em early`, true);
+      const mutTxt = S.mutator ? ` · ⚡ <b>${S.mutator.name}</b>` : '';
+      const tideTxt = S.layout.blueprint?.rule === 'tideCycle' ? (Math.floor(S.t / 16) % 2 === 0 ? ' · 🌊 <b>LOW TIDE</b>' : ' · 🌊 HIGH TIDE') : '';
+      set('waveStatus', (v.mode === 'touch' ? `Build: <b>${Math.ceil(S.buildT)}s</b> — tap <b>SEND WAVE</b>` : `Build: <b>${Math.ceil(S.buildT)}s</b> — <kbd>G</kbd> send · <kbd>Shift+G</kbd> Spicy (+40%💰/+1🍺)`) + mutTxt + tideTxt, true);
       const counts = {};
       for (const [type, n] of W.groups) counts[type] = (counts[type] || 0) + n;
       set('wavePreview', 'Incoming: ' + Object.entries(counts).map(([t, n]) => `<span>${ICON[t]} ${n}× ${ENEMIES[t].name}</span>`).join(''), true);
@@ -305,11 +307,12 @@ export function createHUD(root) {
       slots.forEach((s, i) => {
         const T = TRAPS[i];
         const locked = S.mode === 'campaign' && T.unlockLevel && S.level < T.unlockLevel;
+        const price = v.trapPrice ? v.trapPrice(T) : T.cost;
         s.classList.toggle('sel', v.build && v.trap === i);
-        s.classList.toggle('poor', !locked && S.money < T.cost);
+        s.classList.toggle('poor', !locked && S.money < price);
         s.classList.toggle('locked', !!locked);
         const cEl = s.querySelector('.c');
-        if (cEl) cEl.textContent = locked ? `🔒 L${T.unlockLevel}` : String(T.cost);
+        if (cEl) cEl.textContent = locked ? `🔒 L${T.unlockLevel}` : String(price);
       });
     }
     if (v.build) {
@@ -346,7 +349,7 @@ export function createHUD(root) {
       const dirTxt = T.dirs === 4 ? ['East →', 'South ↓', 'West ←', 'North ↑'][v.rot % 4] : T.dirs === 3 ? ['Straight', 'Angled Right', 'Angled Left'][v.rot % 3] : '';
       const upTxt = q.upId ? ` · E/U ${q.upRepair ? 'repair' : 'T' + (q.upTier + 1)} (${q.upCost})` : '';
       const sellTxt = q.sellId ? ` · X sell (+${q.sellVal})` : '';
-      const txt = q.ok ? `${T.name} — ${q.cost}${dirTxt ? ` · ${dirTxt} (R)` : ''}` : (q.reason + upTxt + sellTxt);
+      const txt = (q.ok ? `${T.name} — ${q.cost}${dirTxt ? ` · ${dirTxt} (R)` : ''}` : q.reason) + upTxt + sellTxt;
       set('placeTip', txt);
       els.placeTip.className = 'place-tip ' + (q.ok || q.upId ? 'ok' : 'bad');
     } else set('placeTip', '');
@@ -384,16 +387,32 @@ export function createHUD(root) {
     els.splat.style.opacity = Math.min(1, splatT / 0.45).toFixed(2);
   }
 
-  function gameOver(S, res) {
+  function gameOver(S, res, meta) {
     const score = res ? res.score : 0;
     const ws = wavesSurvived(S);
     set('overTitle', 'YEAH, NAH…');
     const joke = OVER_JOKES[(ws + S.level) % OVER_JOKES.length];
     set('overSub', `${S.layout.name}: ${joke}`);
     set('overScore', `SCORE ${score.toLocaleString()}${res && res.isBest ? ' · NEW BEST!' : ''}`);
+    let mvpTxt = '—';
+    if (S.stats.byTag) {
+      const top = Object.entries(S.stats.byTag).sort((a, b) => b[1] - a[1])[0];
+      if (top) mvpTxt = `${TRAP_TAG[top[0]] || WEAPON_TAG[top[0]] || top[0]} (${top[1]})`;
+    }
     const extra = S.mode === 'daily' && res ? `<span>Daily Best</span><b>${res.dailyBest.toLocaleString()}</b><span>Daily Streak</span><b>🔥 ${res.streak}</b>` : S.mode === 'endless' ? `<span>Mode</span><b>Endless</b>` : `<span>Level reached</span><b>${S.level}</b>`;
-    set('overStats', `${extra}<span>Waves survived</span><b>${ws}</b><span>Pests sorted</span><b>${S.stats.kills}</b><span>Yeeted into the compost</span><b>${S.stats.yeets}</b><span>Trap combos</span><b>${S.stats.combos}</b><span>Best combo streak</span><b>${S.combo.best}</b><span>Beers left</span><b>${Math.max(0, S.fridge)}</b>`, true);
-    if (els.overAch) els.overAch.innerHTML = res && res.newAch && res.newAch.length ? res.newAch.map((a) => `<span>🎖️ ${a.name} (+${a.reward} 🍺)</span>`).join('') : '';
+    const consTxt = res && res.consolationTinnies ? `<span>Consolation Tinnies</span><b>+${res.consolationTinnies} 🍺</b>` : '';
+    set('overStats', `${extra}<span>Waves survived</span><b>${ws}</b><span>Pests sorted</span><b>${S.stats.kills}</b><span>Yeeted into the compost</span><b>${S.stats.yeets}</b><span>MVP</span><b>${mvpTxt}</b><span>Best combo streak</span><b>${S.combo.best}</b>${consTxt}`, true);
+    if (els.overAch) {
+      const achHtml = res && res.newAch && res.newAch.length ? res.newAch.map((a) => `<span>🎖️ ${a.name} (+${a.reward} 🍺)</span>`).join('') : '';
+      const goal = meta ? nextGoal(meta) : null;
+      const goalHtml = goal ? `<span>🎯 Next: ${goal.name} (${goal.cur}/${goal.target} ${goal.unit} · +${goal.reward} 🍺)</span>` : '';
+      els.overAch.innerHTML = achHtml + goalHtml;
+    }
+    if (els.overWbBtn && meta) {
+      const canBuy = WORKBENCH_PERKS.some((p) => (meta.perks[p.id] || 0) < p.max && meta.tinnies >= p.costs[meta.perks[p.id] || 0]);
+      els.overWbBtn.hidden = !canBuy;
+      if (canBuy) els.overWbBtn.textContent = `🔧 Workbench Upgrade Ready! (${meta.tinnies} 🍺)`;
+    }
   }
 
   function showBoon(S) {
@@ -438,9 +457,10 @@ export function createHUD(root) {
 
   function showLevelClear(S, meta) {
     const t = S.levelRating || 1;
-    set('clearTitle', `LEVEL ${S.level} SORTED!`);
-    set('clearSub', `${S.layout.name} defended — earned ${t} Golden Tinn${t > 1 ? 'ies' : 'y'}!`);
-    set('clearTinnies', '🍺'.repeat(t) + '☆'.repeat(5 - t));
+    const wonCampaign = S.mode !== 'endless' && S.level === 8;
+    set('clearTitle', wonCampaign ? '🏆 CAMPAIGN VICTORY — BACH SAVED!' : `LEVEL ${S.level} SORTED!`);
+    set('clearSub', wonCampaign ? `Council Inspection defeated! Earned ${t} Golden Tinnies — push into Endless Victory Lap (L9+) or cash out!` : `${S.layout.name} defended — earned ${t} Golden Tinn${t > 1 ? 'ies' : 'y'}!`);
+    set('clearTinnies', '🍺'.repeat(Math.min(6, t)) + '☆'.repeat(Math.max(0, 5 - t)));
     set('clearStats', `<span>Beers left</span><b>${S.fridge}/${S.fridgeMax}</b><span>Clear time</span><b>${Math.round(S.levelElapsed)}s</b><span>Golden Tinnies</span><b>+${t}</b><span>Total Bank</span><b>${meta.tinnies} 🍺</b>`, true);
     set('clearBank', String(meta.tinnies));
   }

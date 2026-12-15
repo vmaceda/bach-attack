@@ -5,54 +5,84 @@ import {
   SphereGeometry, CylinderGeometry, ConeGeometry, BoxGeometry, MeshStandardMaterial, MeshBasicMaterial, Color,
 } from 'three';
 import { makeCanBomb } from './models.js';
+import { loadExternalTex } from './textures.js';
 
 const N = 1500;
+const N_ADD = 600;
 
-export function createFX(scene) {
-  const pos = new Float32Array(N * 3), col = new Float32Array(N * 3), size = new Float32Array(N), alpha = new Float32Array(N);
-  const vel = new Float32Array(N * 3), life = new Float32Array(N), max = new Float32Array(N), grav = new Float32Array(N), drag = new Float32Array(N), grow = new Float32Array(N);
+function makeEmitter(scene, count, blending, renderOrder) {
+  const pos = new Float32Array(count * 3), col = new Float32Array(count * 3), size = new Float32Array(count), alpha = new Float32Array(count), cell = new Float32Array(count);
+  const vel = new Float32Array(count * 3), life = new Float32Array(count), max = new Float32Array(count), grav = new Float32Array(count), drag = new Float32Array(count), grow = new Float32Array(count);
   const geo = new BufferGeometry();
   geo.setAttribute('position', new BufferAttribute(pos, 3));
   geo.setAttribute('color', new BufferAttribute(col, 3));
   geo.setAttribute('size', new BufferAttribute(size, 1));
   geo.setAttribute('alpha', new BufferAttribute(alpha, 1));
+  geo.setAttribute('cell', new BufferAttribute(cell, 1));
   const mat = new ShaderMaterial({
-    transparent: true, depthWrite: false, blending: NormalBlending,
-    uniforms: { scale: { value: 600 } },
-    vertexShader: `attribute float size; attribute float alpha; attribute vec3 color; varying vec3 vC; varying float vA; uniform float scale;
-      void main(){ vC = color; vA = alpha; vec4 mv = modelViewMatrix * vec4(position,1.0); gl_PointSize = size * scale / max(-mv.z, 0.1); gl_Position = projectionMatrix * mv; }`,
-    fragmentShader: `varying vec3 vC; varying float vA;
-      void main(){ vec2 p = gl_PointCoord - 0.5; float d = dot(p,p); if (d > 0.25) discard; float core = smoothstep(0.1, 0.0, d) * 0.45; gl_FragColor = vec4(mix(vC, vec3(1.0), core), vA * smoothstep(0.25, 0.06, d)); }`,
+    transparent: true, depthWrite: false, blending,
+    uniforms: { scale: { value: 600 }, uAtlas: { value: null }, uHasAtlas: { value: 0 } },
+    vertexShader: `attribute float size; attribute float alpha; attribute float cell; attribute vec3 color; varying vec3 vC; varying float vA; varying float vCell; uniform float scale;
+      void main(){ vC = color; vA = alpha; vCell = cell; vec4 mv = modelViewMatrix * vec4(position,1.0); gl_PointSize = size * scale / max(-mv.z, 0.1); gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: `varying vec3 vC; varying float vA; varying float vCell; uniform sampler2D uAtlas; uniform float uHasAtlas;
+      void main(){
+        vec2 p = gl_PointCoord - 0.5; float d = dot(p,p);
+        if (uHasAtlas > 0.5 && vCell >= 0.0) {
+          float cx = mod(vCell, 4.0); float cy = 3.0 - floor(vCell / 4.0);
+          vec2 uv = (vec2(cx, cy) + vec2(gl_PointCoord.x, 1.0 - gl_PointCoord.y)) * 0.25;
+          vec4 tx = texture2D(uAtlas, uv);
+          if (tx.a < 0.03) discard;
+          gl_FragColor = vec4(vC * tx.rgb * 1.25, vA * tx.a);
+          return;
+        }
+        if (d > 0.25) discard;
+        float core = smoothstep(0.1, 0.0, d) * 0.45;
+        gl_FragColor = vec4(mix(vC, vec3(1.0), core), vA * smoothstep(0.25, 0.06, d));
+      }`,
   });
   const points = new Points(geo, mat);
   points.frustumCulled = false;
-  points.renderOrder = 20;
+  points.renderOrder = renderOrder;
   scene.add(points);
-  let head = 0, active = 0, dirty = false;
-  for (let i = 0; i < N; i++) { life[i] = 0; alpha[i] = 0; pos[i * 3 + 1] = -999; }
+  for (let i = 0; i < count; i++) { life[i] = 0; alpha[i] = 0; pos[i * 3 + 1] = -999; cell[i] = -1; }
+  return { count, pos, col, size, alpha, cell, vel, life, max, grav, drag, grow, geo, mat, head: 0, active: 0, dirty: false };
+}
+
+export function createFX(scene) {
+  const normEm = makeEmitter(scene, N, NormalBlending, 20);
+  const addEm = makeEmitter(scene, N_ADD, AdditiveBlending, 21);
+  loadExternalTex('assets/tex/particles_atlas.png', { srgb: true, clamp: true }, (t) => {
+    normEm.mat.uniforms.uAtlas.value = t; normEm.mat.uniforms.uHasAtlas.value = 1;
+    addEm.mat.uniforms.uAtlas.value = t; addEm.mat.uniforms.uHasAtlas.value = 1;
+  });
 
   const c = new Color();
-  function emit(x, y, z, n, o = {}) {
+  function emitTo(em, x, y, z, n, o) {
     if (n <= 0) return;
-    dirty = true;
-    active = Math.min(N, active + n);
-    const color = o.color || '#ffffff', spd = o.speed ?? 3, lf = o.life ?? 0.8, sz = o.size ?? 0.25;
+    em.dirty = true;
+    em.active = Math.min(em.count, em.active + n);
+    const color = o.color || '#ffffff', spd = o.speed ?? 3, lf = o.life ?? 0.8, sz = o.size ?? 0.25, cellIdx = o.cell ?? -1;
     const colors = Array.isArray(color) ? color : [color];
     for (let k = 0; k < n; k++) {
-      const i = head; head = (head + 1) % N;
+      const i = em.head; em.head = (em.head + 1) % em.count;
       const sp = o.spread ?? 0.1;
-      pos[i * 3] = x + (Math.random() - 0.5) * sp; pos[i * 3 + 1] = y + (Math.random() - 0.5) * sp; pos[i * 3 + 2] = z + (Math.random() - 0.5) * sp;
+      em.pos[i * 3] = x + (Math.random() - 0.5) * sp; em.pos[i * 3 + 1] = y + (Math.random() - 0.5) * sp; em.pos[i * 3 + 2] = z + (Math.random() - 0.5) * sp;
       let vx = (Math.random() - 0.5) * 2, vy = (Math.random() - 0.5) * 2, vz = (Math.random() - 0.5) * 2;
       const l = Math.hypot(vx, vy, vz) || 1, s = spd * (0.4 + Math.random() * 0.6);
       vx = (vx / l) * s; vy = (vy / l) * s; vz = (vz / l) * s;
       if (o.dir) { vx = vx * (o.cone ?? 0.3) + o.dir[0] * s; vy = vy * (o.cone ?? 0.3) + o.dir[1] * s; vz = vz * (o.cone ?? 0.3) + o.dir[2] * s; }
-      vel[i * 3] = vx; vel[i * 3 + 1] = vy + (o.up ?? 0); vel[i * 3 + 2] = vz;
+      em.vel[i * 3] = vx; em.vel[i * 3 + 1] = vy + (o.up ?? 0); em.vel[i * 3 + 2] = vz;
       c.set(colors[(Math.random() * colors.length) | 0]);
-      col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
-      max[i] = life[i] = lf * (0.6 + Math.random() * 0.4);
-      size[i] = sz * (0.6 + Math.random() * 0.8); grav[i] = o.gravity ?? 9; drag[i] = o.drag ?? 1.5; grow[i] = o.grow ?? 0;
-      alpha[i] = o.alpha ?? 1;
+      em.col[i * 3] = c.r; em.col[i * 3 + 1] = c.g; em.col[i * 3 + 2] = c.b;
+      em.max[i] = em.life[i] = lf * (0.6 + Math.random() * 0.4);
+      em.size[i] = sz * (0.6 + Math.random() * 0.8); em.grav[i] = o.gravity ?? 9; em.drag[i] = o.drag ?? 1.5; em.grow[i] = o.grow ?? 0;
+      em.alpha[i] = o.alpha ?? 1;
+      em.cell[i] = cellIdx;
     }
+  }
+
+  function emit(x, y, z, n, o = {}) {
+    emitTo(o.additive ? addEm : normEm, x, y, z, n, o);
   }
 
   // ---- projectile / pickup pools
@@ -103,34 +133,43 @@ export function createFX(scene) {
     for (; j < items.length; j++) items[j].visible = false;
   }
 
+  function stepEmitter(em, dt, scaleVal) {
+    em.mat.uniforms.scale.value = scaleVal;
+    if (em.active <= 0 && !em.dirty) return;
+    let alive = 0;
+    for (let i = 0; i < em.count; i++) {
+      if (em.life[i] <= 0) continue;
+      em.life[i] -= dt;
+      if (em.life[i] <= 0) { em.alpha[i] = 0; em.pos[i * 3 + 1] = -999; continue; }
+      alive++;
+      const dr = Math.max(0, 1 - em.drag[i] * dt);
+      em.vel[i * 3] *= dr; em.vel[i * 3 + 1] = em.vel[i * 3 + 1] * dr - em.grav[i] * dt; em.vel[i * 3 + 2] *= dr;
+      em.pos[i * 3] += em.vel[i * 3] * dt; em.pos[i * 3 + 1] += em.vel[i * 3 + 1] * dt; em.pos[i * 3 + 2] += em.vel[i * 3 + 2] * dt;
+      const f = em.life[i] / em.max[i];
+      em.alpha[i] = Math.min(1, f * 2.5);
+      em.size[i] += em.grow[i] * dt;
+    }
+    em.active = alive;
+    em.dirty = alive > 0;
+    em.geo.attributes.position.needsUpdate = true;
+    em.geo.attributes.alpha.needsUpdate = true;
+    em.geo.attributes.size.needsUpdate = true;
+    em.geo.attributes.color.needsUpdate = true;
+    em.geo.attributes.cell.needsUpdate = true;
+  }
+
   let t = 0;
   function update(dt, S, camera) {
     t += dt;
-    if (active > 0 || dirty) {
-      let alive = 0;
-      for (let i = 0; i < N; i++) {
-        if (life[i] <= 0) continue;
-        life[i] -= dt;
-        if (life[i] <= 0) { alpha[i] = 0; pos[i * 3 + 1] = -999; continue; }
-        alive++;
-        const dr = Math.max(0, 1 - drag[i] * dt);
-        vel[i * 3] *= dr; vel[i * 3 + 1] = vel[i * 3 + 1] * dr - grav[i] * dt; vel[i * 3 + 2] *= dr;
-        pos[i * 3] += vel[i * 3] * dt; pos[i * 3 + 1] += vel[i * 3 + 1] * dt; pos[i * 3 + 2] += vel[i * 3 + 2] * dt;
-        const f = life[i] / max[i];
-        alpha[i] = Math.min(1, f * 2.5);
-        size[i] += grow[i] * dt;
-      }
-      active = alive;
-      dirty = alive > 0;
-      geo.attributes.position.needsUpdate = true; geo.attributes.alpha.needsUpdate = true; geo.attributes.size.needsUpdate = true; geo.attributes.color.needsUpdate = true;
-    }
-    mat.uniforms.scale.value = window.innerHeight * 0.9;
+    const scaleVal = window.innerHeight * 0.9;
+    stepEmitter(normEm, dt, scaleVal);
+    stepEmitter(addEm, dt, scaleVal);
 
     // projectiles (trail particles on the fizz bolts)
-    syncPool('fizz', S.shots, (m, s) => { if (s.w !== 'fizz') return false; m.position.set(s.x, s.y, s.z); m.lookAt(s.x + s.vx, s.y + s.vy, s.z + s.vz); if (Math.random() < 0.5) emit(s.x, s.y, s.z, 1, { color: ['#fff7b0', '#ffe066'], speed: 0.4, life: 0.25, size: 0.12, gravity: -1 }); return true; });
+    syncPool('fizz', S.shots, (m, s) => { if (s.w !== 'fizz') return false; m.position.set(s.x, s.y, s.z); m.lookAt(s.x + s.vx, s.y + s.vy, s.z + s.vz); if (Math.random() < 0.5) emit(s.x, s.y, s.z, 1, { color: ['#fff7b0', '#ffe066'], speed: 0.4, life: 0.25, size: 0.14, gravity: -1, additive: true, cell: 4 }); return true; });
     syncPool('pie', S.shots, (m, s) => { if (s.w !== 'pie') return false; m.position.set(s.x, s.y, s.z); m.rotation.x = t * 12; return true; });
-    syncPool('gravyShot', S.shots, (m, s) => { if (s.w !== 'gravyShot') return false; m.position.set(s.x, s.y, s.z); m.rotation.set(t * 9, t * 6, 0); if (Math.random() < 0.7) emit(s.x, s.y, s.z, 1, { color: ['#ffffff', '#dddddd', '#5a2d0c'], speed: 0.5, up: 1.5, life: 0.4, size: 0.2, gravity: -1 }); return true; });
-    syncPool('canBomb', S.shots, (m, s) => { if (s.w !== 'canBomb') return false; m.position.set(s.x, s.y, s.z); m.rotation.set(t * 16, t * 9, t * 6); if (Math.random() < 0.7) emit(s.x, s.y, s.z, 1, { color: ['#fff7b0', '#ffd21f', '#ffffff'], speed: 0.8, life: 0.3, size: 0.16, gravity: -1 }); return true; });
+    syncPool('gravyShot', S.shots, (m, s) => { if (s.w !== 'gravyShot') return false; m.position.set(s.x, s.y, s.z); m.rotation.set(t * 9, t * 6, 0); if (Math.random() < 0.7) emit(s.x, s.y, s.z, 1, { color: ['#ffffff', '#dddddd', '#5a2d0c'], speed: 0.5, up: 1.5, life: 0.4, size: 0.2, gravity: -1, cell: 0 }); return true; });
+    syncPool('canBomb', S.shots, (m, s) => { if (s.w !== 'canBomb') return false; m.position.set(s.x, s.y, s.z); m.rotation.set(t * 16, t * 9, t * 6); if (Math.random() < 0.7) emit(s.x, s.y, s.z, 1, { color: ['#fff7b0', '#ffd21f', '#ffffff'], speed: 0.8, life: 0.3, size: 0.16, gravity: -1, additive: true, cell: 5 }); return true; });
     syncPool('cone', S.cones, (m, c) => { if (c.kind === 'poop' || c.kind === 'ticket' || c.kind === 'demolish' || c.kind === 'knife') return false; m.position.set(c.x, c.y, c.z); m.rotation.set(t * 9, t * 5, 0); return true; });
     syncPool('knife', S.cones, (m, c) => {
       if (c.kind !== 'knife') return false;

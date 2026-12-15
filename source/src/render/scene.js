@@ -4,14 +4,14 @@
 import {
   WebGLRenderer, Scene, PerspectiveCamera, HemisphereLight, DirectionalLight, PointLight, FogExp2, Color, Mesh, Group,
   BoxGeometry, CylinderGeometry, SphereGeometry, ConeGeometry, PlaneGeometry, TorusGeometry, CircleGeometry, RingGeometry, IcosahedronGeometry,
-  MeshStandardMaterial, MeshPhysicalMaterial, MeshBasicMaterial, DoubleSide, ACESFilmicToneMapping, SRGBColorSpace,
+  MeshStandardMaterial, MeshPhysicalMaterial, MeshBasicMaterial, DoubleSide, ACESFilmicToneMapping, SRGBColorSpace, RepeatWrapping,
   PCFSoftShadowMap, Vector3, Shape, ExtrudeGeometry, PMREMGenerator, InstancedMesh, Object3D, BufferGeometry, Float32BufferAttribute,
 } from 'three';
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
 import { Water } from 'three/examples/jsm/objects/Water.js';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { CAMERA } from '../contracts.js';
-import { TEX, pbr } from './textures.js';
+import { TEX, pbr, applyBlenderPBR, loadExternalTex } from './textures.js';
 import { heightAt } from '../sim/world.js';
 
 const std = (o) => new MeshStandardMaterial(o);
@@ -94,9 +94,17 @@ export function createScene(canvas) {
     step: M.planks,
   };
 
+  M.sand = tiled(TEX.sand(), 3, {}, { strength: 2.0, rough: [0.75, 0.95] });
+  M.geothermal = tiled(TEX.geothermal(), 3, {}, { strength: 2.5, rough: [0.6, 0.92] });
   M.wbYellow = tiled(TEX.weatherboard('#f2d98a'), 2, {}, { strength: 5, rough: [0.45, 0.75] });
   LOOK.bachblue = [M.wbBlue, M.wbBlue, M.corrZinc, M.wbBlue, M.wbBlue, M.wbBlue];
   LOOK.bachyellow = [M.wbYellow, M.wbYellow, M.corrShed, M.wbYellow, M.wbYellow, M.wbYellow];
+  applyBlenderPBR('grass', M.grass);
+  applyBlenderPBR('sand', M.sand);
+  applyBlenderPBR('weatherboard', M.wbCream);
+  applyBlenderPBR('corrugated', M.corrRoof);
+  applyBlenderPBR('brick', M.brick);
+  applyBlenderPBR('geothermal', M.geothermal);
   const STATIC_MATS = new Set(Object.values(M));
 
   const addTo = (parent, geo, mat, x, y, z, o = {}) => {
@@ -141,8 +149,19 @@ export function createScene(canvas) {
   });
   water.rotation.x = -Math.PI / 2; water.position.set(0, -1.5, -410); water.material.uniforms.size.value = 6;
   scene.add(water);
-  const sandTex = TEX.grass().clone(); sandTex.repeat.set(200, 8); sandTex.needsUpdate = true;
-  addTo(world, new PlaneGeometry(1600, 60), std({ color: '#fff4d8', map: sandTex, roughness: 1 }), 0, -1.2, -65, { rx: -Math.PI / 2, cast: false });
+  // Real rippled sand beach + animated shoreline foam band
+  const beachMat = std({ color: '#f5e4be', map: M.sand.map, normalMap: M.sand.normalMap, roughness: 0.9 });
+  addTo(world, new PlaneGeometry(1600, 60), beachMat, 0, -1.2, -65, { rx: -Math.PI / 2, cast: false });
+  const foamMat = new MeshBasicMaterial({ color: '#eefaff', transparent: true, opacity: 0.42, depthWrite: false });
+  const foamBand = addTo(world, new PlaneGeometry(1600, 3.6), foamMat, 0, -1.16, -61, { rx: -Math.PI / 2, cast: false });
+
+  // Blender-rendered multi-layer NZ parallax horizon rings (Waitakere / Rangitoto + pohutukawa mid-ridge)
+  const parFarMat = new MeshBasicMaterial({ transparent: true, opacity: 0.9, side: DoubleSide, depthWrite: false, fog: true, visible: false });
+  const parMidMat = new MeshBasicMaterial({ transparent: true, opacity: 0.95, side: DoubleSide, depthWrite: false, fog: true, visible: false });
+  addTo(world, new CylinderGeometry(280, 280, 68, 48, 1, true), parFarMat, 0, 22, 0, { cast: false });
+  addTo(world, new CylinderGeometry(165, 165, 34, 48, 1, true), parMidMat, 0, 10, 0, { cast: false });
+  loadExternalTex('assets/parallax/ridge_far.png', { srgb: true, repeat: true, rx: 3, ry: 1 }, (t) => { t.wrapT = t.wrapS = RepeatWrapping; parFarMat.map = t; parFarMat.visible = true; parFarMat.needsUpdate = true; });
+  loadExternalTex('assets/parallax/ridge_mid.png', { srgb: true, repeat: true, rx: 4, ry: 1 }, (t) => { t.wrapT = t.wrapS = RepeatWrapping; parMidMat.map = t; parMidMat.visible = true; parMidMat.needsUpdate = true; });
   const cloudMat = std({ color: '#ffffff', roughness: 1, emissive: '#dfe8f2', emissiveIntensity: 0.55, fog: false });
   const clouds = new Group(); scene.add(clouds);
   const cloudGeo = blobGeo(2, 0.3, 21);
@@ -150,13 +169,19 @@ export function createScene(canvas) {
     const g = new Group(); g.position.set(-300 + i * 70, 85 + (i % 3) * 14, -160 - (i % 4) * 50); clouds.add(g);
     for (let k = 0; k < 7; k++) { const m = new Mesh(cloudGeo, cloudMat); m.position.set(k * 8 - 24, (k % 2) * 5 + (k === 3 ? 6 : 0), (k % 3) * 4); m.scale.set(11 + (k % 3) * 3, 7 + (k % 2) * 3, 10); g.add(m); }
   }
-  // swaying grass blade (instanced per level)
+  // swaying grass blade (instanced per level) with root-to-tip AO vertex color
   const grassUniforms = { uTime: { value: 0 } };
   const blade = new BufferGeometry();
   blade.setAttribute('position', new Float32BufferAttribute([-0.03, 0, 0, 0.03, 0, 0, -0.022, 0.33, 0, 0.022, 0.33, 0, -0.012, 0.66, 0, 0.012, 0.66, 0, 0, 1, 0], 3));
+  blade.setAttribute('color', new Float32BufferAttribute([
+    0.38, 0.48, 0.28,  0.38, 0.48, 0.28,
+    0.65, 0.78, 0.46,  0.65, 0.78, 0.46,
+    0.88, 0.96, 0.64,  0.88, 0.96, 0.64,
+    1.00, 1.00, 0.76,
+  ], 3));
   blade.setIndex([0, 1, 2, 1, 3, 2, 2, 3, 4, 3, 5, 4, 4, 5, 6]);
   blade.computeVertexNormals();
-  const bladeMat = std({ color: '#ffffff', roughness: 0.85, side: DoubleSide });
+  const bladeMat = std({ color: '#ffffff', vertexColors: true, roughness: 0.82, side: DoubleSide });
   bladeMat.onBeforeCompile = (sh) => {
     sh.uniforms.uTime = grassUniforms.uTime;
     sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -242,6 +267,12 @@ export function createScene(canvas) {
       const mesh = new Mesh(worldBoxGeo(b, Array.isArray(mat) ? mat : [mat, mat, mat, mat, mat, mat]), mat);
       mesh.castShadow = b.kind !== 'ground'; mesh.receiveShadow = true;
       level.add(mesh);
+      // Corrugated lean-to roof overhang + fascia trim for shed / garage boxes
+      if (b.look === 'shed' || b.look === 'garage') {
+        const bw = b.max[0] - b.min[0], bd = b.max[2] - b.min[2], bx = (b.min[0] + b.max[0]) / 2, bz = (b.min[2] + b.max[2]) / 2;
+        add(new BoxGeometry(bw + 0.55, 0.12, bd + 0.55), M.corrRoof, bx, b.max[1] + 0.08, bz, { rx: 0.05 });
+        add(new BoxGeometry(bw + 0.14, 0.16, bd + 0.14), M.planksDark, bx, b.min[1] + 0.08, bz);
+      }
       if (b.kind === 'roof' && b.min[1] > 1.5) {
         const rx0 = b.min[0] + 0.18, rx1 = b.max[0] - 0.18, rz0 = b.min[2] + 0.18, rz1 = b.max[2] - 0.18, h = b.min[1];
         for (const px of [rx0, rx1]) for (const pz of [rz0, rz1]) add(new BoxGeometry(0.22, h, 0.22), M.planksDark, px, h / 2, pz);
@@ -635,18 +666,35 @@ export function createScene(canvas) {
       add(new PlaneGeometry(fw, fd), farGrass(Math.max(fw, fd) / 4), (x0 + x1) / 2, -0.05, (z0 + z1) / 2, { rx: -Math.PI / 2, cast: false });
     }
 
-    // ---- apply dynamic coastal mood per level & fit sun's shadow frustum
+    // ---- unify L.biome + MOODS and rebake PMREM IBL per biome/mood
     const mood = MOODS[((L.n || 1) - 1) % MOODS.length];
-    baseSunDir.set(mood.sunDir[0], mood.sunDir[1], mood.sunDir[2]).normalize();
-    su.turbidity.value = mood.turbidity; su.rayleigh.value = mood.rayleigh;
+    const isGeo = bm && bm.id === 'geothermal';
+    const isBush = bm && bm.id === 'bush';
+    if (bm && bm.sunDir) baseSunDir.set(bm.sunDir[0], bm.sunDir[1], bm.sunDir[2]).normalize();
+    else if (isSunset) baseSunDir.set(0.66, 0.24, 0.71).normalize();
+    else baseSunDir.set(mood.sunDir[0], mood.sunDir[1], mood.sunDir[2]).normalize();
+
+    const turb = isSunset ? 6.5 : isGeo ? 4.2 : mood.turbidity;
+    const rayl = isSunset ? 3.2 : isBush ? 2.1 : mood.rayleigh;
+    su.turbidity.value = turb; su.rayleigh.value = rayl;
     su.sunPosition.value.copy(baseSunDir).multiplyScalar(1000);
-    envSky.material.uniforms.turbidity.value = mood.turbidity; envSky.material.uniforms.rayleigh.value = mood.rayleigh;
+    envSky.material.uniforms.turbidity.value = turb; envSky.material.uniforms.rayleigh.value = rayl;
+    envSky.material.uniforms.sunPosition.value.copy(baseSunDir).multiplyScalar(1000);
+    const prevEnv = scene.environment;
+    scene.environment = pmrem.fromScene(envScene, 0.02).texture;
+    if (prevEnv && prevEnv !== scene.environment) prevEnv.dispose();
+
     water.material.uniforms.sunDirection.value.copy(baseSunDir);
-    water.material.uniforms.sunColor.value.set(mood.sunCol);
-    SUN0.set(mood.sunCol); HEMI0.set(mood.hemiSky); FOG0.set(mood.fog);
-    sun.color.copy(SUN0); sun.intensity = mood.sunInt;
-    hemi.color.copy(HEMI0); hemi.groundColor.set(mood.hemiGnd);
+    const sunHex = bm ? bm.sun : mood.sunCol;
+    const fogHex = bm ? bm.fog : mood.fog;
+    water.material.uniforms.sunColor.value.set(sunHex);
+    water.material.uniforms.waterColor.value.set(isSunset ? '#2a364c' : isGeo ? '#1c4f54' : '#0e4a6e');
+    beachMat.color.set(isSunset ? '#685f66' : isGeo ? '#c8be78' : '#f5e4be');
+    SUN0.set(sunHex); HEMI0.set(isSunset ? '#ffd0a4' : mood.hemiSky); FOG0.set(fogHex);
+    sun.color.copy(SUN0); sun.intensity = bm ? bm.sunInt : mood.sunInt;
+    hemi.color.copy(HEMI0); hemi.groundColor.set(isGeo ? '#6e6446' : mood.hemiGnd);
     scene.fog.color.copy(FOG0);
+    scene.fog.density = isGeo ? 0.0022 : isSunset ? 0.0016 : 0.0012;
     petalBounds = { x0: A.x0 - 2, x1: A.x1 + 2, z0: A.z0 - 2, z1: A.z1 + 2 };
 
     const cx = (A.x0 + A.x1) / 2, cz = (A.z0 + A.z1) / 2, ext = Math.max(A.x1 - A.x0, A.z1 - A.z0) / 2 + 12;
@@ -679,7 +727,9 @@ export function createScene(canvas) {
   let t = 0, goldK = 0;
   function update(dt, S) {
     t += dt;
-    clouds.position.x = (t * 1.2) % 140;
+    clouds.position.x = Math.sin(t * 0.012) * 95;
+    foamBand.position.z = -61 + Math.sin(t * 1.4) * 1.1;
+    foamMat.opacity = 0.34 + 0.12 * Math.sin(t * 1.4 + 0.6);
     grassUniforms.uTime.value = t;
     water.material.uniforms.time.value = t * 0.35;
     if (S.layout !== current) buildLevel(S.layout);

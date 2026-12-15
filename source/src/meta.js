@@ -1,12 +1,12 @@
 // Persistent player profile (localStorage): Golden Tinnies + workbench perks, lifetime stats, local Hall of Fame,
 // Daily Challenge records + streak, Endless best, achievements and the unlocked wardrobe. Pure JS, no DOM beyond storage.
-import { WORKBENCH_PERKS, ACHIEVEMENTS, OUTFITS, WAVES_PER_LEVEL } from './contracts.js';
+import { WORKBENCH_PERKS, ACHIEVEMENTS, OUTFITS, WAVES_PER_LEVEL, LEVEL_BLUEPRINTS } from './contracts.js';
 
 const META_KEY = 'bach.meta';
 
 export function loadMeta() {
   const def = {
-    tinnies: 0, perks: { shrapnel: 0, trapCd: 0, fizzMax: 0, cheapCade: 0, chipsLen: 0 },
+    tinnies: 0, perks: { shrapnel: 0, trapCd: 0, fizzMax: 0, cheapCade: 0, chipsLen: 0, extraBeer: 0, critEdge: 0 },
     life: { runs: 0, kills: 0, yeets: 0, combos: 0 },
     scores: [], // top 10 { score, mode, date, level, wave }
     daily: {}, // dateKey -> { best, attempts }
@@ -51,7 +51,15 @@ export function dailySeed(key = dateKey()) {
 function yesterdayKey() { const d = new Date(); d.setDate(d.getDate() - 1); return dateKey(d); }
 
 // ------------------------------------------------------------------ scoring
-export function wavesSurvived(S) { return S.mode === 'endless' ? S.wave : (S.level - 1) * WAVES_PER_LEVEL + S.wave; }
+export function wavesSurvived(S) {
+  if (S.mode === 'endless') return S.wave;
+  let total = S.wave;
+  for (let lv = 1; lv < S.level; lv++) {
+    const bp = LEVEL_BLUEPRINTS[lv - 1];
+    total += bp ? bp.waves : WAVES_PER_LEVEL;
+  }
+  return total;
+}
 export function runScore(S) {
   const st = S.stats;
   return Math.round(st.kills * 10 + st.yeets * 25 + st.combos * 15 + S.combo.best * 40 + wavesSurvived(S) * 150 + (S.levelsCleared || 0) * 1000 + Math.max(0, S.fridge) * 20);
@@ -122,9 +130,32 @@ export function finalizeRun(meta, S) {
     while (keys.length > 30) delete meta.daily[keys.shift()];
   }
   if (S.mode === 'endless') meta.endlessBest = Math.max(meta.endlessBest, S.wave);
+  const wSurv = wavesSurvived(S);
+  const consolationTinnies = S.phase === 'lost' ? Math.floor(wSurv / 3) : 0;
+  if (consolationTinnies > 0) meta.tinnies += consolationTinnies;
   const newAch = checkAchievements(meta, S, { dailyDone }, true);
   saveMeta(meta);
-  return { score, isBest: score > prevTop, rank, dailyBest, newAch, streak: meta.streak };
+  return { score, isBest: score > prevTop, rank, dailyBest, newAch, streak: meta.streak, consolationTinnies };
+}
+
+export function nextGoal(meta) {
+  const candidates = [
+    { id: 'yeet100', cur: meta.life.yeets, target: 100, unit: 'yeets' },
+    { id: 'kills1000', cur: meta.life.kills, target: 1000, unit: 'pests sorted' },
+    { id: 'runs10', cur: meta.life.runs, target: 10, unit: 'runs' },
+    { id: 'endless10', cur: meta.endlessBest || 0, target: 10, unit: 'Endless waves' },
+    { id: 'endless25', cur: meta.endlessBest || 0, target: 25, unit: 'Endless waves' },
+  ];
+  let best = null;
+  for (const c of candidates) {
+    if (meta.ach[c.id]) continue;
+    const pct = Math.min(0.99, c.cur / c.target);
+    if (!best || pct > best.pct) {
+      const a = ACHIEVEMENTS.find((x) => x.id === c.id);
+      best = { name: a ? a.name : c.id, cur: c.cur, target: c.target, unit: c.unit, pct, reward: a ? a.reward : 1 };
+    }
+  }
+  return best;
 }
 
 export function shareText(S, res) {

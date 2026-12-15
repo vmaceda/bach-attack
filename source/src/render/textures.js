@@ -1,5 +1,47 @@
-// Procedural canvas textures (generated at load — no image files, no data: blobs).
-import { CanvasTexture, RepeatWrapping, ClampToEdgeWrapping, SRGBColorSpace, NoColorSpace, LinearMipmapLinearFilter } from 'three';
+// Procedural canvas textures (immediate fallback — zero data: blobs) + progressive Blender PBR asset upgrades.
+import { CanvasTexture, TextureLoader, RepeatWrapping, ClampToEdgeWrapping, SRGBColorSpace, NoColorSpace, LinearMipmapLinearFilter } from 'three';
+
+const loader = new TextureLoader();
+const extCache = new Map();
+
+export function loadExternalTex(url, { srgb = true, repeat = false, rx = 1, ry = 1, clamp = false } = {}, onLoad) {
+  if (typeof location !== 'undefined' && location.protocol === 'file:') return null;
+  if (extCache.has(url)) {
+    const cached = extCache.get(url);
+    if (cached && onLoad) onLoad(cached);
+    return cached;
+  }
+  const tex = loader.load(url, (t) => {
+    t.colorSpace = srgb ? SRGBColorSpace : NoColorSpace;
+    t.wrapS = clamp ? ClampToEdgeWrapping : (repeat ? RepeatWrapping : ClampToEdgeWrapping);
+    t.wrapT = clamp ? ClampToEdgeWrapping : (repeat ? RepeatWrapping : ClampToEdgeWrapping);
+    if (repeat) t.repeat.set(rx, ry);
+    t.minFilter = LinearMipmapLinearFilter;
+    t.anisotropy = 8;
+    t.needsUpdate = true;
+    extCache.set(url, t);
+    onLoad && onLoad(t);
+  }, undefined, () => {
+    extCache.set(url, null);
+  });
+  return tex;
+}
+
+export function applyBlenderPBR(name, mat, rx = 1, ry = 1) {
+  if (!mat) return;
+  loadExternalTex(`assets/tex/${name}_albedo.png`, { srgb: true, repeat: true, rx, ry }, (t) => {
+    mat.map = t;
+    mat.needsUpdate = true;
+  });
+  loadExternalTex(`assets/tex/${name}_normal.png`, { srgb: false, repeat: true, rx, ry }, (t) => {
+    mat.normalMap = t;
+    mat.needsUpdate = true;
+  });
+  loadExternalTex(`assets/tex/${name}_rough.png`, { srgb: false, repeat: true, rx, ry }, (t) => {
+    mat.roughnessMap = t;
+    mat.needsUpdate = true;
+  });
+}
 
 let seed = 1337;
 const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
@@ -276,4 +318,17 @@ export const TEX = {
     g.font = '900 96px Impact, "Arial Black", sans-serif';
     g.fillText('08', s / 2, s * 0.67);
   }, 4),
+  sand: () => make('sand', 512, (g, s) => {
+    g.fillStyle = '#d9c496'; g.fillRect(0, 0, s, s);
+    for (let y = 0; y < s; y += 6) {
+      g.fillStyle = y % 12 === 0 ? 'rgba(170,138,88,0.22)' : 'rgba(255,244,210,0.18)';
+      g.fillRect(0, y, s, 3);
+    }
+    speckle(g, s, 3500, ['#e8d7ad', '#c8b080', '#fff7e0', '#9e8860'], 1, 3, 0.55);
+  }),
+  geothermal: () => make('geothermal', 512, (g, s) => {
+    g.fillStyle = '#a89f78'; g.fillRect(0, 0, s, s);
+    speckle(g, s, 1400, ['#c4bc96', '#7c7456', '#d8cf62', '#524b38'], 4, 14, 0.35);
+    speckle(g, s, 900, ['#dfd44a', '#b5aa38'], 2, 7, 0.28);
+  }),
 };

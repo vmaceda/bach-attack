@@ -10,7 +10,7 @@ const out = process.argv[3] || 'shots';
 const q = process.argv[2] || '?autostart=1&classic=1';
 fs.mkdirSync(out, { recursive: true });
 
-const mime = { '.html': 'text/html; charset=utf-8', '.mp3': 'audio/mpeg' };
+const mime = { '.html': 'text/html; charset=utf-8', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.png': 'image/png' };
 const server = http.createServer((req, res) => {
   const clean = (req.url || '/').split('?')[0];
   if (clean === '/' || clean === '/index.html') {
@@ -18,10 +18,10 @@ const server = http.createServer((req, res) => {
     fs.createReadStream(distHtml).pipe(res);
     return;
   }
-  if (clean.startsWith('/music/') || clean.startsWith('/sfx/')) {
+  if (clean.startsWith('/music/') || clean.startsWith('/sfx/') || clean.startsWith('/assets/')) {
     const f = path.join(rootDir, clean.slice(1));
     if (fs.existsSync(f)) {
-      res.writeHead(200, { 'Content-Type': mime['.mp3'] });
+      res.writeHead(200, { 'Content-Type': mime[path.extname(f)] || 'application/octet-stream' });
       fs.createReadStream(f).pipe(res);
       return;
     }

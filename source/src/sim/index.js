@@ -42,14 +42,14 @@ export function createSim({ seed = 4207, classic = false, gen = false, perks = n
     const base = T.id === 'barricade' ? Math.max(50, T.cost - P_PERKS.cheapCade * 15) : T.cost;
     return bn('discount') ? Math.round(base * (1 - 0.1 * bn('discount'))) : base;
   };
-  const cdScale = () => Math.pow(0.92, P_PERKS.trapCd) * Math.pow(0.9, bn('trapCd'));
+  const cdScale = () => Math.pow(0.92, P_PERKS.trapCd) * Math.pow(0.9, bn('trapCd')) * Math.pow(0.84, bn('doubleSpring'));
   const fizzMax = () => FIZZ.max + P_PERKS.fizzMax * 20 + bn('fizzRegen') * 15;
   const fizzRegen = () => (FIZZ.regen + P_PERKS.fizzMax * 2) * (1 + 0.3 * bn('fizzRegen'));
   const hpMax = () => PLAYER.hp + bn('hp') * 25;
   let navNext = new Map(), navDist = new Map();
 
   function setPerks(next) {
-    P_PERKS = Object.assign({ shrapnel: 0, trapCd: 0, fizzMax: 0, cheapCade: 0, chipsLen: 0 }, next || {});
+    P_PERKS = Object.assign({ shrapnel: 0, trapCd: 0, fizzMax: 0, cheapCade: 0, chipsLen: 0, extraBeer: 0, critEdge: 0 }, next || {});
   }
 
   function reset(nextPerks, nextSeed, nextMode) {
@@ -64,7 +64,7 @@ export function createSim({ seed = 4207, classic = false, gen = false, perks = n
       layout, level: 1, levelT: 0, levelElapsed: 0, levelRating: 0, mode, seed, levelsCleared: 0,
       boons: {}, boonOffer: null, boonsPicked: 0,
       t: 0, phase: 'build', wave: 0, buildT: ECONOMY.firstBuild, waveT: 0,
-      money: ECONOMY.start + P_PERKS.shrapnel * 100, fridge: ECONOMY.fridge, fridgeMax: ECONOMY.fridge,
+      money: ECONOMY.start + (P_PERKS.shrapnel || 0) * 100, fridge: ECONOMY.fridge + (P_PERKS.extraBeer || 0) * 2, fridgeMax: ECONOMY.fridge + (P_PERKS.extraBeer || 0) * 2,
       player: {
         x: PLAYER_SPAWN.x, y: PLAYER_SPAWN.y, z: PLAYER_SPAWN.z,
         prevX: PLAYER_SPAWN.x, prevY: PLAYER_SPAWN.y, prevZ: PLAYER_SPAWN.z,
@@ -79,9 +79,9 @@ export function createSim({ seed = 4207, classic = false, gen = false, perks = n
       bouncePads: layout.bouncePads || [],
       chipMeter: 0, rain: { active: false, t: 0, kills: 0, scatter: 0 },
       fever: { meter: 0, active: false, t: 0, ext: 0, idleT: 0 },
-      spawnQ: [], spawned: 0, waveTotal: 0, mutator: null,
+      spawnQ: [], spawned: 0, waveTotal: 0, mutator: null, spicy: false, spicyWaves: 0,
       combo: { streak: 0, streakT: 0, best: 0, links: 0 },
-      stats: { kills: 0, yeets: 0, combos: 0, leaks: 0 },
+      stats: { kills: 0, yeets: 0, combos: 0, leaks: 0, byTag: {} },
       events: [], nextId: 1,
     };
     sim.state = S;
@@ -314,6 +314,14 @@ export function createSim({ seed = 4207, classic = false, gen = false, perks = n
   function upgradeTrap(id) {
     const tr = S.traps.find((t) => t.id === id);
     if (!tr) return false;
+    if (tr.wrecked) {
+      const repCost = Math.round(trapCost(TRAP_BY_ID[tr.type]) * 0.4);
+      if (S.money < repCost) { ev('deny', { text: `Need ${repCost} shrapnel to repair` }); return false; }
+      S.money -= repCost; tr.spent += repCost; tr.wrecked = false; tr.disabledT = 0;
+      if (tr.type === 'barricade') tr.hp = tr.maxHp;
+      ev('trap', { act: 'enable', trap: tr });
+      return true;
+    }
     if (tr.tier >= 3 && !(tr.type === 'barricade' && tr.hp < tr.maxHp)) { ev('deny', { text: 'Already Tier 3 maxed out!' }); return false; }
     const cost = tr.tier >= 3 ? 35 : upgradeCost(tr);
     if (S.money < cost) { ev('deny', { text: 'Not enough shrapnel to upgrade' }); return false; }
@@ -325,16 +333,15 @@ export function createSim({ seed = 4207, classic = false, gen = false, perks = n
   }
 
   function destroyTrap(tr, reason, act = 'demolish') {
-    if (!tr) return false;
-    const i = S.traps.findIndex((t) => t.id === tr.id);
-    if (i < 0) return false;
-    S.traps.splice(i, 1);
+    if (!tr || tr.wrecked) return false;
+    tr.wrecked = true;
+    tr.disabledT = 9999;
     if (tr.type === 'barricade') {
       S.barricadesCount = Math.max(0, S.barricadesCount - 1);
       removeBarricadeBox(tr.id);
     }
-    ev('trap', { act, trap: tr });
-    ev('msg', { text: reason || 'DEMOLITION ORDER! The Council Inspector tore down a trap!', small: true });
+    ev('trap', { act: 'disable', trap: tr });
+    ev('msg', { text: (reason || 'Trap wrecked!') + ' (Press E to repair for 40%)', small: true });
     return true;
   }
 
@@ -377,21 +384,23 @@ export function createSim({ seed = 4207, classic = false, gen = false, perks = n
   }
 
   // ------------------------------------------------------------------ waves
-  function startWave() {
+  function startWave(opts = null) {
     if (S.phase !== 'build') return;
     if (S.boonOffer) chooseBoon(0); // headless / impatient: take the first card
     const bonus = Math.floor(S.buildT * ECONOMY.earlyPerSec);
     if (bonus > 0 && S.wave > 0) { S.money += bonus; ev('msg', { text: `Early start: +${bonus} shrapnel`, small: true }); }
+    S.spicy = !!(opts && opts.spicy);
+    if (S.spicy) { S.spicyWaves = (S.spicyWaves || 0) + 1; ev('msg', { text: 'SPICY SEND! +25% pests for +40% shrapnel & +1 Golden Tinny!', small: true }); }
     const W = S.nextWave;
     const q = [], nd = S.layout.doors.length;
     let alt = 0;
     for (const [type, count, every, door, delay] of W.groups) {
-      for (let i = 0; i < count; i++) q.push({ t: delay + i * every + rng() * 0.25, type, door: door === 'A' ? (alt++) % nd : door === 'L' ? 0 : nd - 1 });
+      const cnt = S.spicy ? Math.ceil(count * 1.25) : count;
+      for (let i = 0; i < cnt; i++) q.push({ t: delay + i * every + rng() * 0.25, type, door: door === 'A' ? (alt++) % nd : door === 'L' ? 0 : nd - 1 });
     }
     q.sort((a, b) => a.t - b.t);
-    S.mutator = (S.level > 1 || S.wave >= 2) && rng() < 0.75 ? WAVE_MUTATORS[Math.floor(rng() * WAVE_MUTATORS.length)] : null;
     S.spawnQ = q; S.waveTotal = q.length; S.spawned = 0; S.waveT = 0; S.phase = 'wave';
-    ev('waveStart', { wave: S.wave, name: W.name, mutator: S.mutator });
+    ev('waveStart', { wave: S.wave, name: W.name, mutator: S.mutator, spicy: S.spicy });
   }
 
   function spawnEnemy(type, door, opts = null) {
@@ -517,8 +526,20 @@ export function createSim({ seed = 4207, classic = false, gen = false, perks = n
     }
     if (dmg > 0 && bn('trapDmg') && isTrapTag(src)) mult *= 1 + 0.15 * bn('trapDmg');
     if (dmg > 0 && bn('fizzDmg') && (src === 'fizz' || src === 'pie' || src === 'canBomb')) mult *= 1 + 0.2 * bn('fizzDmg');
+    if (o && o.crit && (P_PERKS.critEdge || 0) > 0) mult *= 1 + 0.15 * (P_PERKS.critEdge || 0);
     const finalDmg = dmg * mult;
     e.hp -= finalDmg; e.hurtT = S.t;
+    if (dmg > 0 && bn('chainFizz') && (src === 'fizz' || src === 'pie') && !(o && o.chained)) {
+      let arcs = bn('chainFizz');
+      for (const g of S.enemies) {
+        if (arcs <= 0) break;
+        if (g.dead || g.id === e.id) continue;
+        if (Math.hypot(g.x - e.x, g.z - e.z) <= 4.5) {
+          arcs--;
+          damage(g, Math.max(4, Math.round(finalDmg * 0.35)), 'zap', { chained: true });
+        }
+      }
+    }
     if (D.brood && finalDmg >= 30 && e.hp > 0 && (e.broodCd || 0) <= 0) {
       e.broodCd = 1.6;
       for (let i = 0; i < 2; i++) {
@@ -551,8 +572,14 @@ export function createSim({ seed = 4207, classic = false, gen = false, perks = n
     }
     const chainMult = e.chain.length >= 4 ? 2.0 : e.chain.length === 3 ? 1.5 : 1.0;
     const yeetMul = (how === 'pit' && S.layout.blueprint?.rule === 'yeetBonus') ? 2 : (how === 'pit' && S.layout.blueprint?.rule === 'tideCycle' && Math.floor(S.t / 16) % 2 === 0) ? 1.5 : 1;
-    const bounty = Math.round(D.bounty * chainMult * yeetMul * (e.bountyMul || 1) * (S.mutator?.bountyMul || 1) * (1 + 0.15 * bn('bounty')) * (S.fever.active ? FEVER.bountyMul : 1));
+    const bounty = Math.round(D.bounty * chainMult * yeetMul * (e.bountyMul || 1) * (S.mutator?.bountyMul || 1) * (S.spicy ? 1.4 : 1) * (1 + 0.15 * bn('bounty')) * (S.fever.active ? FEVER.bountyMul : 1));
     S.money += bounty; S.stats.kills++;
+    if (S.stats.byTag) S.stats.byTag[how] = (S.stats.byTag[how] || 0) + 1;
+    if (e.gravyRootT > 0 && bn('gravySpread')) {
+      const gy = Math.max(0, heightAt(e.x, e.z, e.y + 0.5, 0.7));
+      S.hazards.push({ id: S.nextId++, kind: 'gravy', x: e.x, y: gy, z: e.z, r: 2.5, life: 4.5 });
+      ev('gravySplash', { x: e.x, y: gy, z: e.z });
+    }
     if (how === 'pit') { S.stats.yeets++; addFever(FEVER.yeetGain); }
     if (S.fever.active && S.fever.ext < FEVER.maxExt) {
       const add = Math.min(FEVER.extPerKill, FEVER.maxExt - S.fever.ext);
@@ -813,8 +840,8 @@ export function createSim({ seed = 4207, classic = false, gen = false, perks = n
     for (let i = 0; i < S.enemies.length; i++) { const e = S.enemies[i]; e.onWet = false; e.mar = false; }
     const cs = cdScale();
     for (const tr of S.traps) {
-      if (tr.type === 'barricade') continue;
-      const oc = S.fever.active && Math.hypot(tr.x - S.player.x, tr.z - S.player.z) <= FEVER.overclockR ? FEVER.overclockMul : 1;
+      if (tr.type === 'barricade' || tr.wrecked) continue;
+      const oc = S.fever.active && (bn('feverMagnet') > 0 || Math.hypot(tr.x - S.player.x, tr.z - S.player.z) <= FEVER.overclockR) ? FEVER.overclockMul : 1;
       tr.cd -= h * oc;
       if (tr.disabledT > 0) { tr.disabledT -= h; if (tr.disabledT <= 0) ev('trap', { act: 'enable', trap: tr }); tr.inside.clear(); continue; }
       const T = TRAP_BY_ID[tr.type], tier = tr.tier || 1;
@@ -2173,14 +2200,16 @@ export function createSim({ seed = 4207, classic = false, gen = false, perks = n
           }
           ev('gravySplash', { x: hx, y: gy, z: hz });
         } else if (s.w === 'pie') {
-          ev('splash', { x: hx, y: hy, z: hz, r: W.splash });
+          const rMul = 1 + 0.35 * bn('pieShrapnel'), dMul = 1 + 0.25 * bn('pieShrapnel');
+          const spR = W.splash * rMul;
+          ev('splash', { x: hx, y: hy, z: hz, r: spR });
           for (const e of S.enemies) {
             if (e.dead) continue;
             const D = ENEMIES[e.type];
             const ex = e.x - hx, ey = e.y + D.height * 0.5 - hy, ez = e.z - hz, dd = Math.hypot(ex, ey, ez);
-            if (dd > W.splash + D.radius) continue;
-            const f = 1 - 0.6 * clamp(dd / W.splash, 0, 1), hd = Math.hypot(ex, ez) || 1;
-            damage(e, W.dmg * f, 'pie', { kx: (ex / hd) * W.knock * f, kz: (ez / hd) * W.knock * f, ky: 3 * f });
+            if (dd > spR + D.radius) continue;
+            const f = 1 - 0.6 * clamp(dd / spR, 0, 1), hd = Math.hypot(ex, ez) || 1;
+            damage(e, W.dmg * dMul * f, 'pie', { kx: (ex / hd) * W.knock * f, kz: (ez / hd) * W.knock * f, ky: 3 * f });
           }
         } else if (hit.enemy && hit.t < len + W.radius) {
           const e = hit.enemy, D = ENEMIES[e.type];
@@ -2337,14 +2366,15 @@ export function createSim({ seed = 4207, classic = false, gen = false, perks = n
           const beerPts = ff >= 0.85 ? 3 : ff >= 0.5 ? 2 : 1;
           const par = wavesInLevel(S.level, S.mode) * ECONOMY.parWaveSec;
           const timePts = S.levelElapsed <= par ? 2 : S.levelElapsed <= par * 1.35 ? 1 : 0;
-          const tinnies = Math.min(5, Math.max(1, beerPts + timePts));
+          const tinnies = Math.min(5, Math.max(1, beerPts + timePts)) + (S.spicyWaves > 0 ? 1 : 0);
           S.levelRating = tinnies;
           S.levelsCleared++;
           S.phase = 'levelClear'; S.levelT = 4.5;
-          ev('levelClear', { level: S.level, tinnies, fridge: S.fridge, fridgeMax: S.fridgeMax, elapsed: S.levelElapsed });
+          ev('levelClear', { level: S.level, tinnies, fridge: S.fridge, fridgeMax: S.fridgeMax, elapsed: S.levelElapsed, campaignWon: S.mode !== 'endless' && S.level === 8, spicyBonus: S.spicyWaves > 0 ? 1 : 0 });
         }
         else {
           S.phase = 'build'; S.buildT = ECONOMY.build; planWave();
+          if (S.mode === 'endless' && S.wave % 4 === 0) ev('endlessTinny', { reward: 1, wave: S.wave });
           if (S.mode === 'endless' && S.wave % 5 === 0) {
             S.fridge = Math.min(S.fridgeMax, S.fridge + ECONOMY.restock);
             ev('msg', { text: `Wave ${S.wave} survived! The dairy restocked +${ECONOMY.restock} beers` });
@@ -2374,7 +2404,7 @@ export function createSim({ seed = 4207, classic = false, gen = false, perks = n
     setLevelBoxes(S.layout.boxes);
     rebuildNav();
     S.fridge = Math.min(S.fridgeMax, S.fridge + ECONOMY.restock);
-    S.phase = 'build'; S.buildT = S.layout.blueprint?.buildTimer ?? ECONOMY.levelBuild;
+    S.phase = 'build'; S.buildT = Math.max(20, S.layout.blueprint?.buildTimer ?? ECONOMY.levelBuild);
     planWave();
     respawnPlayer(null);
     S.player.yaw = S.player.prevYaw = S.layout.playerSpawn.yaw;
@@ -2386,13 +2416,15 @@ export function createSim({ seed = 4207, classic = false, gen = false, perks = n
   function planWave() {
     const d = waveDifficulty(S.level, S.wave);
     const totalW = wavesInLevel(S.level, S.mode);
+    S.spicy = false;
     S.nextWave = waveFor(d, mulberry32((S.layout.seed * 31 + d * 977) | 0), S.mode === 'endless' ? S.wave % 5 === 4 : S.wave === totalW - 1, S.level, S.wave);
+    S.mutator = (S.level > 1 || S.wave >= 2) && rng() < 0.75 ? WAVE_MUTATORS[Math.floor(rng() * WAVE_MUTATORS.length)] : null;
     S.waveDef = S.nextWave;
   }
 
   function drainEvents() { const e = S.events; S.events = []; return e; }
 
-  const sim = { state: null, get iq() { return iq(); }, reset, step, drainEvents, queryPlacement, raycastAll, sellTrap, upgradeTrap, setPerks, startWave, nextLevel, chooseBoon };
+  const sim = { state: null, get iq() { return iq(); }, reset, step, drainEvents, queryPlacement, raycastAll, sellTrap, upgradeTrap, setPerks, startWave, nextLevel, chooseBoon, trapCost };
   reset();
   return sim;
 }

@@ -168,9 +168,9 @@ function pickBoon(idx) {
   if (touch.enabled && fullscreen.landscape && fullscreen.supported && !fullscreen.active) fullscreen.enter();
   input.requestLock();
 }
-function restart() {
+function restart(fixedSeed) {
   const mode = sim.state.mode || 'campaign';
-  const nextSeed = mode === 'daily' ? dailySeed() : (params.get('seed') ? undefined : randomSeed());
+  const nextSeed = fixedSeed !== undefined ? fixedSeed : (mode === 'daily' ? dailySeed() : (params.get('seed') ? undefined : randomSeed()));
   sim.reset(meta.perks, nextSeed, mode); view.reset(); fixed.reset(); commentator.reset();
   cmd = blankCmd();
   Object.assign(ctl, { yaw: sim.state.layout.playerSpawn.yaw, pitch: 12, build: false, trap: 0, rot: 0 });
@@ -203,6 +203,7 @@ uiRoot.addEventListener('click', (e) => {
   else if (a === 'endless') startMode('endless');
   else if (a === 'resume') resume();
   else if (a === 'restart') restart();
+  else if (a === 'retrySeed') restart(sim.state.seed);
   else if (a === 'menu') { hud.renderTitle(meta); setState('title'); }
   else if (a === 'share' && lastRunRes) {
     const txt = shareText(sim.state, lastRunRes);
@@ -310,7 +311,10 @@ function handleKeys(inp) {
   if (p.has('KeyR')) ctl.rot = (ctl.rot + 1) % 12;
   if (p.has('KeyX') && ctl.build) cmd.sell = true;
   if (p.has('KeyU') && ctl.build) cmd.upgrade = true;
-  if (p.has('KeyG')) cmd.startWave = true;
+  if (p.has('KeyG')) {
+    if (input.down('ShiftLeft') || input.down('ShiftRight')) sim.startWave({ spicy: true });
+    else cmd.startWave = true;
+  }
   if (p.has('KeyF')) cmd.chips = true;
   if (p.has('KeyQ') || p.has('SwapWep')) cmd.swap = true;
   if (p.has('RecenterLook')) { ctl.yaw = sim.state.player.yaw; ctl.pitch = 12; haptics.pulse(18, true); }
@@ -358,8 +362,10 @@ function frame(dt) {
     cmd.aimYaw = Math.atan2(-(h.x - S.player.x), -(h.z - S.player.z));
   } else cmd.aimYaw = ctl.yaw;
 
-  // dramatic slow-mo while the Rain of Chips is called in
-  const R = sim.state.rain, timeScale = R.active && R.t < 0.55 ? 0.3 : 1;
+  // dramatic slow-mo while the Rain of Chips is called in + micro-hitstop on heavy impacts
+  if (typeof frame.hitstop !== 'number') frame.hitstop = 0;
+  frame.hitstop = Math.max(0, frame.hitstop - dt);
+  const R = sim.state.rain, timeScale = frame.hitstop > 0 ? 0.12 : (R.active && R.t < 0.55 ? 0.3 : 1);
   const alpha = state === 'playing' ? fixed.advance(dt * timeScale) : 1;
   audio.setIntensity(S.phase === 'wave');
   audio.duck(state === 'paused' || state === 'over');
@@ -374,7 +380,10 @@ function frame(dt) {
     else if (e.type === 'chipsStart') haptics.pulse([25, 25, 50], true);
     else if (e.type === 'fire') haptics.pulse(e.w === 'fizz' ? 22 : 36);
     else if (e.type === 'yeet' || e.type === 'kill') haptics.pulse(18);
-    if (e.type === 'lost') { overTimer = 1.6; audio.play('lose'); lastRunRes = finalizeRun(meta, S); hud.gameOver(S, lastRunRes); hud.renderTitle(meta); hud.renderWorkbench(meta); }
+    if (e.type === 'hit' && e.crit) frame.hitstop = Math.max(frame.hitstop, 0.025);
+    if (e.type === 'uteDestroyed' || (e.type === 'kill' && (e.etype === 'boss' || e.etype === 'ute'))) frame.hitstop = Math.max(frame.hitstop, 0.045);
+    if (e.type === 'endlessTinny') { meta.tinnies += e.reward || 1; saveMeta(meta); hud.toast(`♾️ Endless Wave ${e.wave}: +${e.reward || 1} 🍺!`); }
+    if (e.type === 'lost') { overTimer = 1.6; audio.play('lose'); lastRunRes = finalizeRun(meta, S); hud.gameOver(S, lastRunRes, meta); hud.renderTitle(meta); hud.renderWorkbench(meta); }
     if (e.type === 'levelClear') {
       meta.tinnies += e.tinnies || 1;
       const got = checkAchievements(meta, S, { levelsCleared: S.levelsCleared, rating: S.levelRating });
@@ -397,7 +406,7 @@ function frame(dt) {
     touch.sync(S, ctl);
     hud.update(dt, S, {
       build: ctl.build, trap: ctl.trap, rot: ctl.rot, place, reticleX: rx, reticleY: ry, hitMark: view.hitMark,
-      mode: input.mode, locked: input.locked, muted: audio.muted, touch: touch.enabled, hudMin: touch.hudMin, invertY, sensScale, project,
+      mode: input.mode, locked: input.locked, muted: audio.muted, touch: touch.enabled, hudMin: touch.hudMin, invertY, sensScale, project, trapPrice: sim.trapCost,
     });
   }
   post.update(dt);

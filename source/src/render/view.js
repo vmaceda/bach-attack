@@ -28,10 +28,6 @@ const DIE_SFX = { gull: 'gullDie', magpie: 'gullDie', shaman: 'shamanBreak', pos
 export function createView({ scene, camera, fx, audio, hud, onFridgeSteal }) {
   const player = makePlayer();
   scene.add(player);
-  const shadGeo = new CircleGeometry(0.5, 14);
-  const shadMat = new MeshBasicMaterial({ color: '#09100a', transparent: true, opacity: 0.36, depthWrite: false });
-  const makeShadow = (r) => { const m = new Mesh(shadGeo, shadMat); m.rotation.x = -Math.PI / 2; m.scale.setScalar(r * 2); m.visible = false; scene.add(m); return m; };
-  const playerShad = makeShadow(0.52);
   const PP = player.userData.parts;
   const freezeMat = new MeshStandardMaterial({
     color: '#6ef7ff', emissive: '#18d8a8', emissiveIntensity: 0.75, roughness: 0.12, metalness: 0.15,
@@ -256,10 +252,9 @@ export function createView({ scene, camera, fx, audio, hud, onFridgeSteal }) {
       const root = ENEMY_MODEL[type]();
       prepFlashMats(root);
       const bar = makeHealthBar(type === 'boss' ? 1.9 : type === 'mower' ? 1.4 : 0.8);
-      const shad = makeShadow(type === 'boss' ? 1.0 : type === 'mower' ? 0.95 : 0.45);
       root.visible = false; bar.visible = false;
       scene.add(root, bar);
-      enemyPool[type].push({ root, bar, shad });
+      enemyPool[type].push({ root, bar });
     }
   }
   const traps = new Map();   // id → root
@@ -353,7 +348,7 @@ export function createView({ scene, camera, fx, audio, hud, onFridgeSteal }) {
   }
 
   function reset() {
-    for (const [, e] of enemies) { setFlash(e.root, 0); e.root.visible = false; e.root.rotation.set(0, 0, 0); e.root.scale.setScalar(1); e.bar.visible = false; if (e.shad) e.shad.visible = false; (enemyPool[e.type] || (enemyPool[e.type] = [])).push({ root: e.root, bar: e.bar, shad: e.shad }); }
+    for (const [, e] of enemies) { setFlash(e.root, 0); e.root.visible = false; e.root.rotation.set(0, 0, 0); e.root.scale.setScalar(1); e.bar.visible = false; (enemyPool[e.type] || (enemyPool[e.type] = [])).push({ root: e.root, bar: e.bar }); }
     enemies.clear();
     for (const fp of fallingPests) {
       if (fp.v) { setFlash(fp.v.root, 0); fp.v.root.visible = false; fp.v.root.rotation.set(0, 0, 0); fp.v.root.scale.setScalar(1); fp.v.bar.visible = false; (enemyPool[fp.type] || (enemyPool[fp.type] = [])).push({ root: fp.v.root, bar: fp.v.bar }); }
@@ -501,11 +496,6 @@ export function createView({ scene, camera, fx, audio, hud, onFridgeSteal }) {
     const ip = interpPlayer(P, alpha);
     player.position.set(ip.x, ip.y, ip.z);
     const pg = heightAt(ip.x, ip.z, ip.y + 0.5, 0.2);
-    playerShad.visible = !P.dead && pg > -2;
-    if (playerShad.visible) {
-      playerShad.position.set(ip.x, pg + 0.03, ip.z);
-      playerShad.scale.setScalar(Math.max(0.35, 1.05 - Math.max(0, ip.y - pg) * 0.14));
-    }
     if (S.fever && S.fever.active && !P.dead && Math.random() < 0.45) {
       fx.emit(ip.x, ip.y + 0.8 + Math.random() * 0.8, ip.z, 1, { color: ['#ffd21f', '#3fd0ff', '#fff7a8'], speed: 1.8, up: 1.5, life: 0.35, size: 0.16, gravity: -1 });
     }
@@ -773,32 +763,22 @@ export function createView({ scene, camera, fx, audio, hud, onFridgeSteal }) {
       let v = enemies.get(e.id);
       if (!v) {
         const pooled = enemyPool[e.type].pop();
-        let root, bar, shad;
+        let root, bar;
         if (pooled) {
-          root = pooled.root; bar = pooled.bar; shad = pooled.shad || makeShadow(e.type === 'boss' ? 1.0 : e.type === 'mower' ? 0.95 : 0.45);
+          root = pooled.root; bar = pooled.bar;
           root.visible = true; bar.visible = false;
         } else {
           root = ENEMY_MODEL[e.type]();
           prepFlashMats(root);
           bar = makeHealthBar(e.type === 'boss' ? 1.9 : e.type === 'mower' ? 1.4 : 0.8);
-          shad = makeShadow(e.type === 'boss' ? 1.0 : e.type === 'mower' ? 0.95 : 0.45);
           scene.add(root, bar);
         }
-        v = { root, bar, shad, type: e.type, lastHp: e.hp, pop: 0, flashT: 0, _flashing: false, roll: 0, lastYaw: e.yaw, lastSp: 0, honk: 0 };
+        v = { root, bar, type: e.type, lastHp: e.hp, pop: 0, flashT: 0, _flashing: false, roll: 0, lastYaw: e.yaw, lastSp: 0, honk: 0 };
         setFlash(root, 0);
         enemies.set(e.id, v);
       }
       const D = ENEMIES[e.type], R = v.root, Pp = R.userData.parts;
       R.position.set(e.x, e.y, e.z);
-      const eg = heightAt(e.x, e.z, e.y + 0.5, 0.2);
-      if (v.shad) {
-        v.shad.visible = eg > -2;
-        if (v.shad.visible) {
-          v.shad.position.set(e.x, eg + 0.03, e.z);
-          const baseR = (e.type === 'boss' ? 1.9 : e.type === 'mower' ? 1.85 : e.type === 'wetaling' ? 0.48 : 0.9);
-          v.shad.scale.setScalar(baseR * Math.max(0.35, 1 - Math.max(0, e.y - eg) * 0.12));
-        }
-      }
       R.rotation.y = e.yaw;
       if (e.hp < v.lastHp) { v.pop = 1; v.flashT = 0.09; }
       v.lastHp = e.hp;
@@ -883,6 +863,11 @@ export function createView({ scene, camera, fx, audio, hud, onFridgeSteal }) {
         if (Pp.wheels) for (const w of Pp.wheels) w.rotation.x -= dt * (e.bogT > 0 ? 2 : 12);
         Pp.body.position.y = e.onGround ? Math.abs(Math.sin(v.roll * 4)) * 0.06 : 0;
         Pp.body.rotation.z = Math.sin(e.zigT || 0) * 0.08;
+        if (Math.random() < dt * 16 * fxScale) {
+          const sx = Math.sin(e.yaw), cx = Math.cos(e.yaw);
+          fx.emit(e.x - sx * 1.9 + cx * 0.5, e.y + 0.35, e.z - cx * 1.9 - sx * 0.5, 1, { color: ['#333840', '#5a6068'], speed: 1.1, up: 1.6, life: 0.55, size: 0.28, gravity: -1.2, cell: 0 });
+          if (e.onGround && sp > 2) fx.emit(e.x - sx * 1.1, e.y + 0.12, e.z - cx * 1.1, 1, { color: ['#786246', '#9a825f'], speed: 1.8, up: 1.0, life: 0.4, size: 0.22, gravity: 5, cell: 1 });
+        }
       } else if (e.type === 'collie') {
         const ph = v.roll * 7;
         if (Pp.legs) Pp.legs.forEach((l, i) => { l.rotation.x = Math.sin(ph + (i % 2 ? Math.PI : 0)) * 0.7; });
@@ -970,13 +955,13 @@ export function createView({ scene, camera, fx, audio, hud, onFridgeSteal }) {
         } else if (Math.random() < dt * 4 * fxScale) fx.emit(e.x + (Math.random() - 0.5), e.y + 0.15, e.z + (Math.random() - 0.5), 2, { color: ['#ffb43a', '#ff7a1a'], speed: 2.5, up: 1, life: 0.25, size: 0.08, gravity: 6 }); // blade sparks
       }
       if (e.shielded && Math.random() < dt * 6 * fxScale) fx.emit(e.x + (Math.random() - 0.5) * D.radius * 1.4, e.y + Math.random() * D.height, e.z + (Math.random() - 0.5) * D.radius * 1.4, 1, { color: ['#24ff7a', '#a6ffcb'], speed: 0.4, up: 0.8, life: 0.35, size: 0.12, gravity: -0.5 });
-      if (e.burnT > 0 && Math.random() < dt * 25 * fxScale) fx.emit(e.x, e.y + D.height * 0.6, e.z, 1, { color: ['#ff7a1a', '#ffd23a', '#ff3a1a'], speed: 1, life: 0.5, size: 0.25, gravity: -3 });
+      if (e.burnT > 0 && Math.random() < dt * 25 * fxScale) fx.emit(e.x, e.y + D.height * 0.6, e.z, 1, { color: ['#ff7a1a', '#ffd23a', '#ff3a1a'], speed: 1, life: 0.5, size: 0.25, gravity: -3, additive: true, cell: 7 });
       if ((e.mar || e.gravyRootT > 0) && Math.random() < dt * 10 * fxScale) fx.emit(e.x, e.y + 0.15, e.z, 1, { color: e.gravyRootT > 0 ? ['#4d260b', '#8a4a1a', '#ffffff'] : '#2c1606', speed: 0.6, up: e.gravyRootT > 0 ? 1.5 : 0, life: 0.6, size: 0.18, gravity: e.gravyRootT > 0 ? -1 : 4 });
-      if (e.stunT > 0 && Math.random() < dt * 10 * fxScale) fx.emit(e.x + Math.cos(t * 9) * 0.4, e.y + D.height + 0.25, e.z + Math.sin(t * 9) * 0.4, 1, { color: '#ffe14a', speed: 0.2, life: 0.4, size: 0.16, gravity: 0 });
-      if ((e.elite || e.affix) && Math.random() < dt * 4 * fxScale) {
+      if (e.stunT > 0 && Math.random() < dt * 10 * fxScale) fx.emit(e.x + Math.cos(t * 9) * 0.4, e.y + D.height + 0.25, e.z + Math.sin(t * 9) * 0.4, 1, { color: '#ffe14a', speed: 0.2, life: 0.4, size: 0.16, gravity: 0, additive: true, cell: 6 });
+      if ((e.elite || e.affix) && Math.random() < dt * 6 * fxScale) {
         const col = e.elite ? '#ffd21f' : AFFIXES[e.affix].color;
         fx.emit(e.x + (Math.random() - 0.5) * 0.7, e.y + 0.4 + Math.random() * D.height, e.z + (Math.random() - 0.5) * 0.7, 1, {
-          color: [col, '#ffffff'], speed: 0.7, up: 0.9, life: 0.45, size: 0.15, gravity: -0.5,
+          color: [col, '#ffffff'], speed: 0.9, up: 1.1, life: 0.48, size: 0.18, gravity: -0.6, additive: true, cell: 5,
         });
       }
       // health bar (always shown on damaged pests, Alpha Elites, or Affixed pests)
@@ -997,8 +982,8 @@ export function createView({ scene, camera, fx, audio, hud, onFridgeSteal }) {
     }
     for (const [id, v] of enemies) if (!seen.has(id)) {
       if (v._flashing) { setFlash(v.root, 0); v._flashing = false; }
-      v.root.visible = false; v.root.rotation.set(0, 0, 0); v.bar.visible = false; if (v.shad) v.shad.visible = false;
-      (enemyPool[v.type] || (enemyPool[v.type] = [])).push({ root: v.root, bar: v.bar, shad: v.shad });
+      v.root.visible = false; v.root.rotation.set(0, 0, 0); v.bar.visible = false;
+      (enemyPool[v.type] || (enemyPool[v.type] = [])).push({ root: v.root, bar: v.bar });
       enemies.delete(id);
     }
     for (let i = fallingPests.length - 1; i >= 0; i--) {
