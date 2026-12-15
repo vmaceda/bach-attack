@@ -380,13 +380,6 @@ export function createView({ scene, camera, fx, audio, hud, onFridgeSteal }) {
     return _ip;
   }
   function updateCamera(dt, S, ctl, alpha = 1) {
-    if (wreckCamT > 0) {
-      wreckCamT -= dt;
-      const wx = uteWreck.position.x, wy = uteWreck.position.y + 1.1, wz = uteWreck.position.z;
-      camera.position.set(wx + 5.2, wy + 2.6, wz + 6.4);
-      camera.lookAt(wx + 0.6, wy, wz);
-      return;
-    }
     const P = S.player;
     const ip = interpPlayer(P, alpha);
     const ky = 1 - Math.exp(-12 * dt);
@@ -1497,7 +1490,7 @@ export function createView({ scene, camera, fx, audio, hud, onFridgeSteal }) {
           bushie.position.set(e.x + 1.8, e.y, e.z + 0.6);
           bushie.lookAt(e.x, e.y + 0.6, e.z);
           bushie.visible = true;
-          wreckT = 4.2; wreckCamT = 1.9;
+          wreckT = 4.2; wreckCamT = 0;
           audio.duck(true);
           setTimeout(() => audio.duck(false), 2400);
           setTimeout(() => audio.play('bugger', null, 0.1), 360);
